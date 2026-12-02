@@ -1,0 +1,668 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\ess}{\mathrm{ess}}
+\newcommand{\rk}{\mathrm{rk}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\rep}{\mathrm{rep}}
+\newcommand{\Reps}{\mathrm{Reps}}
+\newcommand{\mrg}{\mathrm{merge}}
+\newcommand{\sh}{\mathrm{sh}}
+\newcommand{\hits}{\mathrm{hits}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\InvHigh}{\mathrm{InvHigh}}
+\newcommand{\InvMid}{\mathrm{InvMid}}
+\newcommand{\LeftS}{\mathrm{Left}_7}
+\newcommand{\RightS}{\mathrm{Right}_7}
+\newcommand{\GoodS}{\mathrm{Good}_7}
+
+\title[A Strongly Chordal MAT-Free Arrangement Not Flag-Accurate]{A Strongly Chordal MAT-Free Arrangement That Is Not Flag-Accurate}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 52C35; Secondary 05C75, 05C15, 13N15}
+\keywords{Hyperplane arrangement, free arrangement, Multiple Addition Theorem, MAT-free arrangement, accurate arrangement, flag-accurate arrangement, graphic arrangement, strongly chordal graph, split-interval graph, characteristic polynomial, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+M\"ucksch, R\"ohrle, and Tran introduced the class of \emph{flag-accurate} hyperplane arrangements---free arrangements whose sorted exponent prefixes are realized by free restrictions along a complete flag of flats in the intersection lattice---asked whether every MAT-free arrangement is flag-accurate (Problem~1.12) or ind-flag-accurate (Problem~1.13), and conjectured in the graphic setting that the graphic arrangement $\cA_G$ of every strongly chordal graph~$G$ is flag-accurate (Conjecture~6.20). We answer Problems~1.12 and~1.13 in the negative and disprove Conjecture~6.20 by constructing an explicit palindromic $19$-vertex, $101$-edge split-interval graph~$G_{19}$ (a clique $K_{10}$ together with $9$ pairwise nonadjacent interval ear vertices). Ordering the nine ears by nondecreasing right endpoint produces an explicit Farber strong elimination ordering, so $G_{19}$ is strongly chordal. Over every field~$K$ with $|K| \ge 9$, the rank-$18$ graphic arrangement $\cA_{G_{19}}$ in~$K^{19}$ (as well as its essentialization in~$K^{18}$) admits an explicit nine-block MAT-partition of block sizes $(18, 17, 16, 15, 14, 9, 7, 4, 1)$ and dual exponents $(1, 2, 3, 4, 5, 5, 5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9)$, and every restriction of $\cA_{G_{19}}$ to a flat is inductively free. Nevertheless, over \emph{every} field~$K$ (including all finite fields), a purely combinatorial analysis of the subleading coefficient of Whitney's characteristic polynomial shows that $\cA_{G_{19}}$ admits no complete flag of flats realizing the sorted exponent prefixes; hence $\cA_{G_{19}}$ is neither flag-accurate nor ind-flag-accurate. Every single-ear deletion of~$G_{19}$ is flag-accurate, so the nine-ear configuration is strictly irredundant. All main theorems have been formally verified in Lean~4 using Mathlib without computational decision tactics.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background and problem statement}
+Let $K$ be a field and let $V$ be a finite-dimensional $K$-vector space. A (finite, central) \emph{hyperplane arrangement} in~$V$ is a finite set~$\cA$ of linear hyperplanes (codimension-$1$ subspaces) in~$V$. Its \emph{intersection lattice} $L(\cA)$ consists of all intersections $X = \bigcap_{H \in \cB} H$ for subsets $\cB \subseteq \cA$ (with the empty intersection equal to~$V$), its \emph{center} is $T(\cA) := \bigcap_{H \in \cA} H$, and its \emph{rank} is $\ell = \rk(\cA) := \dim_K V - \dim_K T(\cA)$; the arrangement~$\cA$ is \emph{essential} if $T(\cA) = \{0\}$. For any flat $X \in L(\cA)$, the \emph{restriction} of~$\cA$ to~$X$ is the hyperplane arrangement
+\[
+  \cA^X := \{X \cap H \mid H \in \cA, \; X \nsubseteq H\}
+\]
+in~$X$, which shares the center $T(\cA)$ and has essential rank $\dim_K X - \dim_K T(\cA)$. Passing to the quotient $V / T(\cA)$ yields the \emph{essentialization} $\cA_{\ess} = \{H / T(\cA) \mid H \in \cA\}$, preserving the intersection lattice, restrictions, freeness, and characteristic polynomials; see Orlik and Terao \cite[Section~2.1]{OT92}.
+
+When $\cA$ is \emph{free} in the sense of Terao~\cite{Ter80}---meaning that its module $D(\cA)$ of logarithmic polynomial derivations is a free graded $\Sym(V^*)$-module---the multiset of homogeneous generator degrees of $D(\cA) / D_0(\cA)$ (modulo the $\dim_K T(\cA)$ degree-$0$ derivations tangent to $T(\cA)$) forms the sorted tuple of essential \emph{exponents} $\exp(\cA) = (e_1, e_2, \dots, e_\ell)_\le$ with $e_1 \le e_2 \le \cdots \le e_\ell$. By Terao's factorization theorem~\cite{Ter81}, the characteristic polynomial of the essentialization factors completely over~$\Z$ as
+\[
+  \chi(\cA_{\ess}, t) = \prod_{j=1}^{\ell} (t - e_j).
+\]
+
+Building on the Multiple Addition Theorem of Abe, Barakat, Cuntz, Hoge, and Terao~\cite{ABCHT16} (developed to establish the freeness of all ideal subarrangements of Weyl arrangements), Cuntz and M\"ucksch~\cite{CM20} introduced the class of \emph{MAT-free} arrangements: arrangements admitting an ordered partition $\pi = (\pi_1 \mid \cdots \mid \pi_m)$ into nonempty blocks constructed recursively by Multiple Addition Theorem steps (Definition~\ref{def:mat}). Every MAT-free arrangement is free, with sorted exponents given by the conjugate partition of $(|\pi_1|, \dots, |\pi_m|)$. Subsequently, M\"ucksch and R\"ohrle~\cite{MR21} introduced \emph{accurate} arrangements: free rank-$\ell$ arrangements with $\exp(\cA) = (e_1, \dots, e_\ell)_\le$ such that for every $1 \le d \le \ell$ there exists a flat $X_d \in L(\cA)$ of dimension~$d$ above $T(\cA)$ whose restriction $\cA^{X_d}$ is free with $\exp((\cA^{X_d})_{\ess}) = (e_1, \dots, e_d)_\le$. By \cite[Theorem~1.2]{MR21}, every MAT-free arrangement is accurate.
+
+In \cite[Definitions~1.1 and~1.2]{MRT24}, M\"ucksch, R\"ohrle, and Tran singled out the stronger property of \emph{flag-accuracy}, requiring that the witnessing flats form a complete flag
+\[
+  T(\cA) < X_1 < X_2 < \cdots < X_\ell = V
+\]
+in $L(\cA)$, and \emph{ind-flag-accuracy} when each restriction $\cA^{X_d}$ is moreover inductively free. By Abe's division theorem \cite[Theorem~1.1]{Abe16}, every flag-accurate arrangement is divisionally free, and conversely a complete flag $T(\cA) < X_1 < \cdots < X_\ell = V$ in $L(\cA)$ satisfies $\chi((\cA^{X_d})_{\ess}, t) = \prod_{j=1}^d (t - e_j)$ for all $1 \le d \le \ell$ if and only if every $\cA^{X_d}$ is free (in fact divisionally free) with $\exp((\cA^{X_d})_{\ess}) = (e_1, \dots, e_d)_\le$ (Proposition~\ref{prop:equiv}). After proving flag-accuracy for Coxeter arrangements, all complex reflection arrangements except~$G_{31}$, extended Shi arrangements, extended Catalan arrangements of types~$A, B, C$, all MAT-free arrangements of rank at most~$4$ \cite[Corollary~3.17]{MRT24}, and ideal arrangements in Weyl arrangements of rank up to~$8$, M\"ucksch, R\"ohrle, and Tran posed Problems~1.12 and~1.13 of~\cite{MRT24}:
+\begin{itemize}[leftmargin=2.0em]
+\item \textbf{Problem~1.12 of~\cite{MRT24}:} \emph{Are all MAT-free arrangements flag-accurate?}
+\item \textbf{Problem~1.13 of~\cite{MRT24}:} \emph{Are all MAT-free arrangements ind-flag-accurate?}
+\end{itemize}
+
+For a finite simple graph $G = (V_G, E_G)$ with $V_G = \{0, 1, \dots, n - 1\}$ and an arbitrary field~$K$, the \emph{graphic arrangement} $\cA_G$ in~$K^n$ (\leandecl{graphicArrangement}{5034}) is
+\[
+  \cA_G := \{H_{ab} := \ker(x_a - x_b) \mid \{a, b\} \in E_G\}.
+\]
+By Stanley~\cite{Sta72} and Edelman and Reiner \cite[Theorem~3.3]{ER94}, $\cA_G$ is free if and only if $G$ is chordal, in which case $\cA_G$ is supersolvable and inductively free (so flag-accuracy and ind-flag-accuracy coincide for graphic arrangements). By a theorem of Tran and Tsujie \cite[Theorem~2.10]{TT23} (recalled as \cite[Theorem~6.4]{MRT24}), $\cA_G$ is MAT-free (over sufficiently large fields, such as $\Q$, $\R$, or~$\C$) if and only if $G$ is \emph{strongly chordal} in the sense of Farber~\cite{Far83}. While M\"ucksch, R\"ohrle, and Tran exhibited chordal graphs whose graphic arrangements are accurate but not flag-accurate \cite[Corollary~6.14]{MRT24}, none of those graphs is strongly chordal, and they established flag-accuracy for several families of strongly chordal graphs \cite[Theorems~6.8, 6.12, and~6.19]{MRT24}, formulating the graphic counterpart of Problem~1.12 as Conjecture~6.20 of~\cite{MRT24}:
+\begin{itemize}[leftmargin=2.0em]
+\item \textbf{Conjecture~6.20 of~\cite{MRT24}:} \emph{If $G$ is a strongly chordal graph, then $\cA_G$ is flag-accurate.}
+\end{itemize}
+
+\subsection{Main results}
+We construct an explicit palindromic $19$-vertex, $101$-edge split-interval graph~$G_{19}$ that resolves Problems~1.12 and~1.13 in the negative and disproves Conjecture~6.20 over every field.
+
+\begin{definition}[The graph $G_{19}$; \leandecl{counterGraph}{4002}]\label{def:G19}
+Let $G_{19}$ be the simple graph on the $19$-element vertex set $\{0, 1, \dots, 18\}$ partitioned into a $10$-vertex \emph{core} $C = \{0, 1, \dots, 9\}$ and a $9$-vertex \emph{ear set} $U = \{u_0, u_1, \dots, u_8\}$ with $u_s := 10 + s$, whose edge set consists of:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item all $\binom{10}{2} = 45$ core edges $\{a, b\}$ with $0 \le a < b \le 9$, so $G_{19}[C] \cong K_{10}$; and
+\item for each $0 \le s \le 8$, the edges $\{a, u_s\}$ for all $a \in I_s := [\ell_s, r_s] \cap \Z$, where the nine discrete intervals $I_s \subseteq C$ are
+\begin{gather*}
+  I_0 = [0, 4], \quad I_1 = [2, 6], \quad I_2 = [3, 7], \quad I_3 = [5, 9], \quad I_4 = [2, 7], \\
+  I_5 = [0, 6], \quad I_6 = [3, 9], \quad I_7 = [0, 7], \quad I_8 = [2, 9].
+\end{gather*}
+\end{enumerate}
+No edges join distinct ear vertices, so $U$ is an independent set and $|E(G_{19})| = 45 + (5 + 5 + 5 + 5 + 6 + 7 + 7 + 8 + 8) = 101$.
+\end{definition}
+
+The graph $G_{19}$ is invariant under the palindromic involution mapping each core vertex $a \in C$ to $9 - a$ and permuting the ears via $(0\; 3)(1\; 2)(4)(5\; 6)(7\; 8)$. Because $G_{19}$ is connected, its graphic arrangement $\cA_{G_{19}}$ in~$K^{19}$ has one-dimensional center $T(\cA_{G_{19}}) = K \cdot \one$ (where $\one = (1, \dots, 1)$) and essential rank $\ell = 19 - 1 = 18$. Every flat restriction $(\cA_{G_{19}})^X$ corresponds to the contraction of~$G_{19}$ along a partition into connected vertex subsets and is therefore again the graphic arrangement of a split graph (hence chordal, supersolvable, and inductively free over every field~$K$).
+
+\begin{theorem}[MAT-free non-flag-accurate arrangements for $|K| \ge 9$; \leandecl{exists\_mat\_free\_not\_flag\_accurate\_of\_card\_ge\_nine}{5076}]\label{thm:card9}
+Let $K$ be any field of cardinality at least~$9$ (that is, admitting an injective map $\{0, 1, \dots, 8\} \hookrightarrow K$; in particular, any field of characteristic~$0$ such as $\Q$, $\R$, or~$\C$, or any finite field $\F_q$ with $q \ge 9$). Then the rank-$18$ graphic arrangement $\cA_{G_{19}}$ in~$K^{19}$ admits an explicit $9$-block MAT-partition $\pi = (\pi_0 \mid \pi_1 \mid \cdots \mid \pi_8)$ with block sizes
+\[
+  (|\pi_0|, |\pi_1|, \dots, |\pi_8|) = (18, 17, 16, 15, 14, 9, 7, 4, 1)
+\]
+and sorted dual MAT exponents
+\begin{equation}\label{eq:exps}
+  (e_0, e_1, \dots, e_{17}) = (1, 2, 3, 4, 5, 5, 5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9),
+\end{equation}
+yet there exists no monotone complete flag $X_0 \le X_1 \le \cdots \le X_{17}$ in $L(\cA_{G_{19}})$ with $\dim_K X_i - \dim_K T(\cA_{G_{19}}) = i + 1$ and $\chi(((\cA_{G_{19}})^{X_i})_{\ess}, t) = \prod_{j=0}^i (t - e_j)$ for all $0 \le i \le 17$. Consequently, $\cA_{G_{19}}$ is MAT-free, inductively free, and accurate, but neither flag-accurate nor ind-flag-accurate.
+\end{theorem}
+
+\begin{theorem}[Essential rank-$18$ strengthening in~$K^{18}$; \leandecl{exists\_essential\_mat\_free\_not\_flag\_accurate\_of\_card\_ge\_nine}{5120}]\label{thm:ess}
+For every field $K$ of cardinality at least~$9$, the essentialization $\cA = (\cA_{G_{19}})_{\ess}$ in~$K^{18}$ is an essential hyperplane arrangement ($T(\cA) = \{0\}$, $\rk(\cA) = 18$, $|\cA| = 101$) admitting a $9$-block MAT-partition that is neither flag-accurate nor ind-flag-accurate.
+\end{theorem}
+
+\begin{theorem}[Negative answer to Problems~1.12 and~1.13 of~\cite{MRT24}; \leandecl{arxiv\_2302\_00343}{5138}]\label{thm:main}
+Not every MAT-free hyperplane arrangement is flag-accurate, and consequently not every MAT-free hyperplane arrangement is ind-flag-accurate.
+\end{theorem}
+
+\begin{theorem}[Disproof of Conjecture~6.20 of~\cite{MRT24} over every field; \leandecl{exists\_strongly\_chordal\_graphic\_not\_flag\_accurate}{5160}]\label{thm:sc}
+The $19$-vertex graph $G_{19}$ is strongly chordal, and for every field~$K$ (including every finite field $\F_q$ with $2 \le q \le 8$), the graphic arrangement $\cA_{G_{19}}$ in~$K^{19}$ is inductively free of essential rank~$18$ with sorted exponents~\eqref{eq:exps}, yet is not flag-accurate.
+\end{theorem}
+
+\subsection{Proof overview}
+The proof requires no computational exhaustion and splits into two parts:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \textbf{Strong chordality and MAT-partition (Section~\ref{sec:mat}).} Because $G_{19}$ is a split-interval graph, listing the nine ears in nondecreasing order of right endpoint~$r_s$ followed by $0, 1, \dots, 9$ satisfies Farber's four-vertex strong elimination condition by a short monotonicity check (Proposition~\ref{prop:seo}). Moreover, the edge labeling $\lambda(\{a, b\}) = b - a - 1$ on core edges ($a < b$) and $\lambda(\{\ell_s + k, u_s\}) = k$ on ear edges partitions $\cA_{G_{19}}$ into nine forest blocks $\pi_0, \dots, \pi_8$: independence follows from residue classes modulo $k + 1$, non-containment is witnessed over any field with $|K| \ge 9$ by evaluating a $9$-element injection on residues modulo $k + 1$, and each edge of~$\pi_k$ has exactly~$k$ common earlier neighbors (Theorem~\ref{thm:mat}).
+\item \textbf{Top-down flag obstruction via Whitney's subleading coefficient (Section~\ref{sec:noflag}).} Along any flag $X_0 < X_1 < \cdots < X_{17} = K^{19}$ realizing $\prod_{j=0}^i (t - e_j)$, comparing the coefficient of~$t^i$ forces $|(\cA_{G_{19}})^{X_i}| = \sum_{j=0}^i e_j$ for every $i \ge 1$ (Lemma~\ref{lem:sublead}). Descending from $X_i$ to $X_{i-1}$ merges one adjacent pair of quotient components at edge-drop~$e_i$: either absorbing an alive ear~$u_s$ of current degree $e_i \le |I_s|$, or merging two of the $c_i$ core classes $\alpha, \beta$ at cost $(c_i - 1) + |\sh_i(\alpha, \beta)| = e_i$ (Lemma~\ref{lem:step}).
+\begin{itemize}[leftmargin=1.6em]
+\item Step $17 \to 16$ ($e_{17} = 9$) avoids $I_7 = [0, 7]$ and $I_8 = [2, 9]$, forcing a \emph{corner pair} $\{x, y\} \in \{0, 1\} \times \{8, 9\}$ (Lemma~\ref{lem:step17}).
+\item Across $16 \to 15 \to 14 \to 13$ ($e_i = 8$), ears $u_0, \dots, u_6$ stay alive and force every core merge to be a disjoint \emph{far pair} $\{x, y\} \in \{0, 1, 2\} \times \{7, 8, 9\} \setminus \{(2, 7)\}$ (Lemma~\ref{lem:high}).
+\item Across $13 \to 12 \to 11 \to 10$ ($e_i = 7$), ears $u_0, \dots, u_4$ stay alive; a third core merge occurs by level~$10$ into one of two palindromically dual $7$-class regimes (either $\{0, 1, 2\}$ paired into $[5, 9]$ covering $\{8, 9\}$, or $\{7, 8, 9\}$ paired into $[0, 4]$ covering $\{0, 1\}$), while no fourth core merge can occur with $|A_i| \ge 6$ since $|\sh_i| \ge 2$ forces drop $\ge 8 > 7$ (Lemmas~\ref{lem:good7} and~\ref{lem:mid}). Hence $c_{10} = 7$ and $A_{10} = \{0, 1, 2, 3, 4\}$.
+\item Every pair of the $7$ core classes shares at least one ear in $\{0, 1, 2, 3\}$, forcing core-merge drop $\ge 7 > 6$. Step $10 \to 9$ ($e_{10} = 6$) must therefore absorb~$u_4$, leaving $A_9 = \{0, 1, 2, 3\}$, where step $9 \to 8$ ($e_9 = 6$) has neither an ear of length $\ge 6$ nor a core merge of drop~$6$ (Theorem~\ref{thm:noflag}).
+\end{itemize}
+\end{enumerate}
+The entire obstruction uses only the subleading coefficient of each characteristic polynomial and applies verbatim over every field~$K$, regardless of characteristic or cardinality.
+
+\section{Preliminaries}\label{sec:prelim}
+
+Fix a field $K$ and an integer $n \ge 0$. Write $V = K^n$ for the space of functions $\{0, \dots, n - 1\} \to K$, a \emph{flat} (\leandecl{Flat}{4977}) for a $K$-linear subspace $X \subseteq K^n$, and an \emph{arrangement} (\leandecl{Arrangement}{4980}) for a finite set~$\cA$ of subspaces of~$K^n$. Set $T(\cA) := \bigcap_{H \in \cA} H$ (\leandecl{intersection}{4983}, with $T(\emptyset) = K^n$), and for any subspace $X \subseteq K^n$ define the restriction $\cA^X := \{X \cap H \mid H \in \cA, \; X \nsubseteq H\}$ (\leandecl{restrict}{4987}) and Whitney's subset expansion \cite{Whi32}, \cite[Lemma~2.38]{OT92} (\leandecl{characteristic}{5016}):
+\[
+  \chi_{\cA}(X, t) := \sum_{\cS \subseteq \cA^X} (-1)^{|\cS|} \, t^{\dim_K(X \cap T(\cS)) - \dim_K T(\cA)} \in \Z[t].
+\]
+When $X \in L(\cA)$, we have $T(\cA) \subseteq X \cap T(\cS)$ for every $\cS \subseteq \cA^X$, and $\chi_{\cA}(X, t)$ coincides with the characteristic polynomial $\sum_{Y \in L(\cA^X)} \mu(X, Y) \, t^{\dim_K Y - \dim_K T(\cA)}$ of the essentialized restriction $(\cA^X)_{\ess}$ in $X / T(\cA)$ \cite[Lemma~2.38 and Definition~2.52]{OT92}.
+
+\subsection{MAT-partitions and equivalence of the flag-accuracy formulations}
+
+\begin{definition}[MAT-partition and dual MAT exponents; {\cite[Theorem~3.1]{ABCHT16}}, {\cite[Definition~3.2]{CM20}}, {\cite[Definition~2.12 and Remark~2.13]{MRT24}}]\label{def:mat}
+Let $\cA$ be a hyperplane arrangement in~$K^n$ and let $\pi = (\pi_0, \pi_1, \dots, \pi_{m-1})$ be an ordered tuple of subsets of~$\cA$. For $0 \le k < m$, set $\cA_{< k} := \bigcup_{0 \le j < k} \pi_j$ (\leandecl{earlier}{4993}). Then $\pi$ is an \emph{MAT-partition} of~$\cA$ (\leandecl{IsMATPartition}{5004}) if $\pi_k \ne \emptyset$ for all $0 \le k < m$, $\pi_j \cap \pi_k = \emptyset$ for all $j \ne k$, $\cA = \bigcup_{k=0}^{m-1} \pi_k$, and for every $0 \le k < m$:
+\begin{enumerate}[label=\textup{(MAT-\arabic*)},leftmargin=4.8em]
+\item $n - \dim_K T(\pi_k) = |\pi_k|$ \textup{(}block independence\textup{)};
+\item there exists $x \in T(\pi_k)$ with $x \notin H$ for all $H \in \cA_{< k}$ \textup{(}non-containment\textup{)}; and
+\item $|\cA_{< k}| = |(\cA_{< k})^H| + k$ for every $H \in \pi_k$ \textup{(}multiplicity\textup{)}.
+\end{enumerate}
+An arrangement admitting an MAT-partition is called \emph{MAT-free}. With $\ell := n - \dim_K T(\cA)$, the ($0$-indexed) \emph{dual MAT exponents} (\leandecl{matExponent}{5027}) of~$\pi$ are defined for $0 \le j < \ell$ by
+\[
+  e_j(\pi) := \bigl|\{k \in \{0, \dots, m - 1\} \mid \ell - j \le |\pi_k|\}\bigr|.
+\]
+\end{definition}
+
+Clearly $0 \le j_1 \le j_2 < \ell$ implies $e_{j_1}(\pi) \le e_{j_2}(\pi)$, matching the $1$-indexed formula $|\{k \mid |\pi_k| \ge \ell - d + 1\}|$ of \cite[Remark~2.13(ii)]{MRT24} via $d = j + 1$. By the Multiple Addition Theorem \cite[Theorem~3.1]{ABCHT16} applied inductively to $\cA_{< k+1} = \cA_{< k} \sqcup \pi_k$ (see \cite[Theorem~3.8]{CM20} in positive characteristic; for chordal graphic arrangements, inductive freeness holds over every field~$K$ by~\cite{Sta72}, \cite[Theorem~3.3]{ER94}, and \cite[Theorem~4.58]{OT92}), every MAT-free arrangement~$\cA$ is free with sorted essential exponents $(e_0(\pi), \dots, e_{\ell-1}(\pi))_\le$.
+
+\begin{proposition}[Flag-accuracy characterization; cf.~\leandecl{IsFlagAccurate}{5063}]\label{prop:equiv}
+Let $\cA$ be a free hyperplane arrangement in~$K^n$ of essential rank $\ell = n - \dim_K T(\cA)$ with sorted essential exponents $(e_0, e_1, \dots, e_{\ell-1})_\le$, and let $X_0 \le X_1 \le \cdots \le X_{\ell-1}$ be a monotone chain of flats $X_i \in L(\cA)$ satisfying $\dim_K X_i - \dim_K T(\cA) = i + 1$ for all $0 \le i < \ell$. The following are equivalent:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $0 \le i < \ell$, the restriction $\cA^{X_i}$ is free with sorted essential exponents $(e_0, \dots, e_i)_\le$, witnessing flag-accuracy of~$\cA$ in the sense of \cite[Definition~1.1(v)]{MRT24}.
+\item For every $0 \le i < \ell$, $\chi_{\cA}(X_i, t) = \prod_{j=0}^{i} (t - e_j)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The implication $(1) \Rightarrow (2)$ follows immediately from Terao's factorization theorem~\cite{Ter81}, \cite[Theorem~4.137]{OT92} applied to each free restriction $(\cA^{X_i})_{\ess}$. Conversely, assume~(2) and induct on $i = 0, 1, \dots, \ell - 1$. At $i = 0$, $(\cA^{X_0})_{\ess}$ has essential rank~$1$ and is automatically free with exponent~$e_0$. For $i \ge 1$, write $X_{i-1} = \bigcap_{H \in \cB} H$ with $\cB \subseteq \cA$; since $X_{i-1} \subsetneq X_i$, some $H \in \cB$ satisfies $X_i \nsubseteq H$, whence $X_{i-1} \subseteq X_i \cap H \subsetneq X_i$ and comparing dimensions forces $X_{i-1} = X_i \cap H \in \cA^{X_i}$. Because $(\cA^{X_i})^{X_{i-1}} = \cA^{X_{i-1}}$ is free by the induction hypothesis and $\chi_{\cA}(X_{i-1}, t) = \prod_{j=0}^{i-1} (t - e_j)$ divides $\chi_{\cA}(X_i, t) = \prod_{j=0}^{i} (t - e_j)$, Abe's division theorem \cite[Theorem~1.1]{Abe16} implies that $(\cA^{X_i})_{\ess}$ is free, and Terao's factorization theorem identifies its sorted exponents as $(e_0, \dots, e_i)_\le$. (For $\cA_{G_{19}}$, every flat restriction is already inductively free as a chordal graphic arrangement, and our disproof requires only $(1) \Rightarrow (2)$, that is, Terao's factorization theorem.)
+\end{proof}
+
+\subsection{Partition subspaces and quotient-edge counts}
+Let $n \ge 1$ and let $r$ be an equivalence relation on $[n] := \{0, 1, \dots, n - 1\}$. For $a \in [n]$, set $\rep_r(a) := \min \{b \in [n] \mid r(a, b)\}$, let $\Reps(r) := \{c \in [n] \mid \rep_r(c) = c\}$, and define the \emph{partition subspace}
+\[
+  W_K(r) := \{x \in K^n \mid \forall a, b \in [n], \; r(a, b) \Rightarrow x_a = x_b\} \subseteq K^n.
+\]
+For distinct $a, b \in [n]$, the hyperplane $H_{ab} := \ker(x_a - x_b) \subseteq K^n$ has $\dim_K H_{ab} = n - 1$. For any $E \subseteq [n] \times [n]$, let $\cA_K(E) := \{H_{ab} \mid (a, b) \in E\}$ and let $\sim_E$ denote the equivalence relation on~$[n]$ generated by~$E$. Write $\{u, v\}_< := (\min(u, v), \max(u, v))$ for $u \ne v$, and define the \emph{quotient edge set}
+\[
+  Q(E, r) := \bigl\{\{\rep_r(a), \rep_r(b)\}_< \mid (a, b) \in E, \; \neg r(a, b)\bigr\}.
+\]
+
+\begin{lemma}[Dimension and restriction cardinality of partition subspaces]\label{lem:part}
+Let $K$ be any field, let $r$ be an equivalence relation on~$[n]$, and let $E \subseteq [n] \times [n]$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $\dim_K W_K(r) = |\Reps(r)|$, and $T(\cA_K(E)) = W_K(\sim_E)$.
+\item For all $a, b \in [n]$, $W_K(r) \subseteq H_{ab}$ if and only if $r(a, b)$.
+\item For all $a, b, c, d \in [n]$ with $\neg r(a, b)$ and $\neg r(c, d)$, we have $W_K(r) \cap H_{ab} = W_K(r) \cap H_{cd}$ if and only if $\{\rep_r(a), \rep_r(b)\}_< = \{\rep_r(c), \rep_r(d)\}_<$. In particular, if $a < b$ for all $(a, b) \in E$, then $|\cA_K(E)| = |E|$.
+\item $|\cA_K(E)^{W_K(r)}| = |Q(E, r)|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The $K$-linear map $K^{\Reps(r)} \to W_K(r)$ sending $f$ to $a \mapsto f(\rep_r(a))$ is an isomorphism with inverse $x \mapsto x|_{\Reps(r)}$, giving $\dim_K W_K(r) = |\Reps(r)|$. Moreover $x \in T(\cA_K(E))$ holds if and only if $x_a = x_b$ for all $(a, b) \in E$, which holds if and only if $x \in W_K(\sim_E)$ because $\{(a, b) \mid x_a = x_b\}$ is an equivalence relation.
+
+(2) For each $c \in \Reps(r)$, the indicator vector $\one_c \in W_K(r)$ defined by $(\one_c)_v = 1$ if $\rep_r(v) = c$ and~$0$ otherwise satisfies $\one_c \in H_{ab}$ if and only if $(\rep_r(a) = c \Leftrightarrow \rep_r(b) = c)$, using only $1 \ne 0$ in~$K$ (valid in every characteristic, including~$2$). Testing $c = \rep_r(a)$ shows that $W_K(r) \subseteq H_{ab}$ implies $\rep_r(a) = \rep_r(b)$, hence $r(a, b)$; the converse is immediate.
+
+(3) If $W_K(r) \cap H_{ab} = W_K(r) \cap H_{cd}$, then $\one_{\rep_r(a)} \notin H_{ab}$ implies $\one_{\rep_r(a)} \notin H_{cd}$, forcing $\rep_r(a) \in \{\rep_r(c), \rep_r(d)\}$, and similarly $\rep_r(b) \in \{\rep_r(c), \rep_r(d)\}$; since $\rep_r(a) \ne \rep_r(b)$, the two $2$-element sets agree. The converse is immediate since $x_v = x_{\rep_r(v)}$ for all $x \in W_K(r)$. Taking $r$ to be equality on~$[n]$ yields injectivity of $(a, b) \mapsto H_{ab}$ on $\{(a, b) \mid a < b\}$.
+
+(4) By (2) and~(3), $(u, v) \mapsto W_K(r) \cap H_{uv}$ is a bijection $Q(E, r) \to \cA_K(E)^{W_K(r)}$.
+\end{proof}
+
+For an equivalence relation~$r$ on~$[n]$ and $u, v \in \Reps(r)$ with $u < v$, define the merged relation $\mrg(r; u, v)$ (\leandecl{mergeRel}{477}) by
+\[
+  \mrg(r; u, v)(a, b) \;\Longleftrightarrow\; r(a, b) \;\vee\; \bigl(\{\rep_r(a), \rep_r(b)\} \subseteq \{u, v\}\bigr),
+\]
+and set $N_{E, r}(u, v) := \{w \in \Reps(r) \mid \{u, w\}_< \in Q(E, r) \text{ and } \{v, w\}_< \in Q(E, r)\}$.
+
+\begin{lemma}[Single-merge edge-drop formula; \leandecl{card\_quotEdges\_merge}{509}, \leandecl{exists\_merge\_of\_refine}{729}, \leandecl{merge\_mem\_quotEdges}{792}]\label{lem:merge}
+Let $r, s$ be equivalence relations on~$[n]$ and let $E \subseteq [n] \times [n]$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $u, v \in \Reps(r)$ satisfy $u < v$ and $s \Leftrightarrow \mrg(r; u, v)$, then
+\[
+  |Q(E, r)| = |Q(E, s)| + \one_{(u, v) \in Q(E, r)} + |N_{E, r}(u, v)|.
+\]
+\item If $r$ refines~$s$ ($r(a, b) \Rightarrow s(a, b)$) and $|\Reps(r)| = |\Reps(s)| + 1$, then there exist $u, v \in \Reps(r)$ with $u < v$ such that $s \Leftrightarrow \mrg(r; u, v)$. If moreover $s$ coincides with $\sim_{E_s}$ for some $E_s \subseteq E$, then $(u, v) \in Q(E, r)$ and $|Q(E, r)| - |Q(E, s)| = 1 + |N_{E, r}(u, v)|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Partition $Q(E, r)$ into the three disjoint subsets $Q_{uv} := Q(E, r) \cap \{(u, v)\}$ (size $\one_{(u, v) \in Q(E, r)}$), $Q_{\mathrm{dup}} := \{\{v, w\}_< \mid w \in N_{E, r}(u, v)\}$ (size $|N_{E, r}(u, v)|$, disjoint from $Q_{uv}$ since $Q(E, r)$ is loopless), and $Q_{\mathrm{keep}} := Q(E, r) \setminus (Q_{uv} \cup Q_{\mathrm{dup}})$. The projection $(q_1, q_2) \mapsto \{\rep_s(q_1), \rep_s(q_2)\}_<$ maps $Q_{\mathrm{keep}}$ bijectively onto $Q(E, s)$: two distinct edges of $Q(E, r) \setminus Q_{uv}$ share the same $s$-projection only if they are $\{u, w\}_<$ and $\{v, w\}_<$ for some $w \in N_{E, r}(u, v)$, and the latter lies in $Q_{\mathrm{dup}}$; conversely, any edge of $Q(E, s)$ lifts to some $q \in Q(E, r) \setminus Q_{uv}$, and if $q = \{v, w\}_< \in Q_{\mathrm{dup}}$ then $\{u, w\}_< \in Q_{\mathrm{keep}}$ has the same $s$-projection.
+
+(2) The map $\rep_s : \Reps(r) \to \Reps(s)$ is surjective (each $c \in \Reps(s)$ is the image of $\rep_r(c)$). Since $|\Reps(r)| = |\Reps(s)| + 1$, by pigeonhole there exist $u, v \in \Reps(r)$ with $u < v$ and $\rep_s(u) = \rep_s(v)$. Then $\rep_s : \Reps(r) \setminus \{v\} \to \Reps(s)$ is surjective between finite sets of equal cardinality, hence bijective, so $s \Leftrightarrow \mrg(r; u, v)$. Finally, if $s$ coincides with $\sim_{E_s}$ for $E_s \subseteq E$, take a finite undirected $E_s$-walk from~$u$ to~$v$: its first step leaving the $r$-class of~$u$ joins the $r$-class of~$u$ to the $r$-class of~$v$ (since $s \Leftrightarrow \mrg(r; u, v)$) and belongs to $E_s \subseteq E$, giving $(u, v) \in Q(E, r)$.
+\end{proof}
+
+\subsection{Subleading coefficient of Whitney's characteristic polynomial}
+
+\begin{lemma}[Whitney subleading coefficient; \leandecl{coeff\_pChar\_pred}{859}]\label{lem:sublead}
+Let $\cA$ be a finite hyperplane arrangement in~$K^n$ ($\dim_K H + 1 = n$ for all $H \in \cA$), and let $X \subseteq K^n$ be a subspace containing $T(\cA)$ with $\dim_K X - \dim_K T(\cA) = i + 1$, where $i \ge 1$. Then $[t^i] \, \chi_{\cA}(X, t) = -|\cA^X|$. In particular, if $\chi_{\cA}(X, t) = \prod_{j=0}^{i} (t - e_j)$ for integers $e_0, \dots, e_i$, then $|\cA^X| = \sum_{j=0}^{i} e_j$.
+\end{lemma}
+
+\begin{proof}
+Every $R = X \cap H \in \cA^X$ ($H \in \cA$, $X \nsubseteq H$) satisfies $H \subsetneq X + H \subseteq K^n$ and $\dim_K H = n - 1$, so $\dim_K(X + H) = n$ and $\dim_K R = \dim_K X + \dim_K H - n = \dim_K X - 1$, with $T(\cA) \subseteq R$. Consider $d(\cS) := \dim_K(X \cap T(\cS)) - \dim_K T(\cA)$ for $\cS \subseteq \cA^X$:
+\begin{itemize}[leftmargin=1.8em]
+\item if $|\cS| = 0$, then $X \cap T(\emptyset) = X$ and $d(\emptyset) = i + 1 \ne i$;
+\item if $\cS = \{R\}$ with $R \in \cA^X$, then $d(\{R\}) = (\dim_K X - 1) - \dim_K T(\cA) = i$, contributing $(-1)^1 = -1$;
+\item if $|\cS| \ge 2$, any distinct $R_1, R_2 \in \cS$ satisfy $R_1 \cap R_2 \subsetneq R_1$, so $\dim_K(X \cap T(\cS)) \le \dim_K X - 2$ and (since $i \ge 1$) $d(\cS) \le i - 1 < i$.
+\end{itemize}
+Hence $[t^i] \, \chi_{\cA}(X, t) = -|\cA^X|$. Since $[t^i] \prod_{j=0}^{i} (t - e_j) = -\sum_{j=0}^{i} e_j$ by induction on~$i$, the second claim follows.
+\end{proof}
+
+\section{Strong Chordality, MAT-Partition, and Characteristic Polynomial of \texorpdfstring{$G_{19}$}{G19}}\label{sec:mat}
+
+Table~\ref{tab:ears} records the nine interval ears $u_s = 10 + s$ ($0 \le s \le 8$) of~$G_{19}$ from Definition~\ref{def:G19}, their intervals $I_s = [\ell_s, r_s] \subseteq C = \{0, \dots, 9\}$, their lengths $|I_s| = r_s - \ell_s + 1$, and the palindromic ear involution $s \mapsto s^*$.
+
+\begin{table}[ht]
+\centering
+\caption{The nine interval ears of $G_{19}$ (core clique $C = \{0, \dots, 9\}$, $45 + 56 = 101$ edges).}\label{tab:ears}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Ear vertex & Index $s$ & Interval $I_s = [\ell_s, r_s]$ & Length $|I_s|$ & Palindromic dual $s^*$ \\
+\midrule
+$u_0 = 10$ & $0$ & $[0, 4]$ & $5$ & $3$ \\
+$u_1 = 11$ & $1$ & $[2, 6]$ & $5$ & $2$ \\
+$u_2 = 12$ & $2$ & $[3, 7]$ & $5$ & $1$ \\
+$u_3 = 13$ & $3$ & $[5, 9]$ & $5$ & $0$ \\
+$u_4 = 14$ & $4$ & $[2, 7]$ & $6$ & $4$ \\
+$u_5 = 15$ & $5$ & $[0, 6]$ & $7$ & $6$ \\
+$u_6 = 16$ & $6$ & $[3, 9]$ & $7$ & $5$ \\
+$u_7 = 17$ & $7$ & $[0, 7]$ & $8$ & $8$ \\
+$u_8 = 18$ & $8$ & $[2, 9]$ & $8$ & $7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explicit Farber strong elimination ordering}
+By Farber's characterization \cite[Section~4, Theorem~4.1]{Far83}, a finite simple graph $G = (V_G, E_G)$ is \emph{strongly chordal} (\leandecl{IsStronglyChordal}{5050}) if and only if it admits a \emph{strong elimination ordering}: a bijection $\sigma : \{0, \dots, |V_G| - 1\} \to V_G$ such that for all $p \le q \le r$ and $p \le w$,
+\[
+  \sigma(q) \in N_G[\sigma(p)], \quad \sigma(r) \in N_G[\sigma(p)], \quad \sigma(w) \in N_G[\sigma(q)]
+  \;\Longrightarrow\; \sigma(w) \in N_G[\sigma(r)],
+\]
+where $N_G[v] := \{v\} \cup \{z \in V_G \mid \{v, z\} \in E_G\}$ is the closed neighborhood of~$v$.
+
+\begin{proposition}[Strong chordality of $G_{19}$; \leandecl{counterSEO}{4054} and \leandecl{counterGraph\_seo}{4107}]\label{prop:seo}
+The bijection $\sigma : \{0, \dots, 18\} \to \{0, \dots, 18\}$ ordering the nine ears by nondecreasing right endpoint~$r_s$ followed by $0, 1, \dots, 9$,
+\[
+  \bigl(\sigma(0), \dots, \sigma(18)\bigr)
+  = (u_0, u_1, u_5, u_2, u_4, u_7, u_3, u_6, u_8, \, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+\]
+is a strong elimination ordering of~$G_{19}$. Hence $G_{19}$ is strongly chordal.
+\end{proposition}
+
+\begin{proof}
+Set $\tau = (0, 1, 5, 2, 4, 7, 3, 6, 8)$, so $\sigma(t) = u_{\tau(t)}$ for $0 \le t < 9$ and $\sigma(t) = t - 9 \in C$ for $9 \le t \le 18$. The right-endpoint tuple $(r_{\tau(0)}, \dots, r_{\tau(8)}) = (4, 6, 6, 7, 7, 7, 9, 9, 9)$ is nondecreasing. Let $p \le q \le r$ and $p \le w$ satisfy $\sigma(q), \sigma(r) \in N_{G_{19}}[\sigma(p)]$ and $\sigma(w) \in N_{G_{19}}[\sigma(q)]$.
+\begin{itemize}[leftmargin=1.8em]
+\item If $p \ge 9$, then $r, w \ge 9$, so $\sigma(r), \sigma(w) \in C$ lie in the clique $K_{10}$ and $\sigma(w) \in N_{G_{19}}[\sigma(r)]$.
+\item If $p < 9$, write $s = \tau(p)$, so $\sigma(p) = u_s$. Since $U$ is independent, any $m \ge p$ with $\sigma(m) \in N_{G_{19}}[u_s]$ satisfies either $m = p$ or ($m \ge 9$ and $\ell_s \le m - 9 \le r_s$). If $q = p$, then either $r = p$ (trivial) or $r \ge 9$, in which case $w = p$ gives $\sigma(w) = \sigma(p) \in N_{G_{19}}[\sigma(r)]$ by symmetry and $w \ge 9$ puts $\sigma(r), \sigma(w) \in C$. If $q \ge 9$, then $r \ge q \ge 9$ and $a := q - 9$, $b := r - 9$ satisfy $\ell_s \le a \le b \le r_s$. For $w \ge 9$ we again have $\sigma(r), \sigma(w) \in C$; for $p \le w < 9$, putting $s' = \tau(w)$ gives $r_s \le r_{s'}$ by monotonicity and $\ell_{s'} \le a$ from $u_{s'} \in N_{G_{19}}[a]$, hence $\ell_{s'} \le a \le b \le r_s \le r_{s'}$ and $\sigma(w) = u_{s'} \in N_{G_{19}}[\sigma(r)]$.
+\end{itemize}
+The same argument shows that every split-interval graph is strongly chordal.
+\end{proof}
+
+\subsection{Explicit nine-block MAT-partition of \texorpdfstring{$\cA_{G_{19}}$}{A\_G19}}
+Write $E_{\mathrm{all}} \subseteq [19] \times [19]$ for the $101$ edges of~$G_{19}$ oriented as $(a, b)$ with $a < b$, and assign each $(a, b) \in E_{\mathrm{all}}$ a block label $\lambda(a, b) \in \{0, \dots, 8\}$ by
+\[
+  \lambda(a, b) := \begin{cases}
+    b - a - 1 & \text{if } 0 \le a < b \le 9, \\
+    a - \ell_s & \text{if } b = u_s = 10 + s \text{ and } \ell_s \le a \le r_s.
+  \end{cases}
+\]
+Since $r_s - \ell_s = |I_s| - 1 \le 7 < 9$, $\lambda$ is well defined. For $0 \le k \le 8$, put $E_k := \{(a, b) \in E_{\mathrm{all}} \mid \lambda(a, b) = k\}$, $E_{< k} := \bigcup_{0 \le j < k} E_j$, and $\pi_k(K) := \cA_K(E_k)$ (\leandecl{counterBlocks}{1361} and \leandecl{counterArr}{1364}). Explicitly,
+\[
+  E_k = \{(a, a + k + 1) \mid 0 \le a < 9 - k\} \;\sqcup\; \{(\ell_s + k, u_s) \mid 0 \le s \le 8, \; \ell_s + k \le r_s\}.
+\]
+The active ears $\{s \mid \ell_s + k \le r_s\} = \{s \mid k + 1 \le |I_s|\}$ form a suffix of size~$\alpha_k$, recorded in Table~\ref{tab:blocks}.
+
+\begin{table}[ht]
+\centering
+\caption{The nine MAT-partition blocks $\pi_0, \dots, \pi_8$ of $\cA_{G_{19}}$ ($\sum_{k=0}^8 |\pi_k| = 101$).}\label{tab:blocks}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Block $k$ & Core edges $9 - k$ & Active ears $\{s \mid \ell_s + k \le r_s\}$ & $\alpha_k$ & $|\pi_k|$ & $|\cA_{< k}|$ \\
+\midrule
+$0$ & $9$ & $\{0, 1, 2, 3, 4, 5, 6, 7, 8\}$ & $9$ & $18$ & $0$ \\
+$1$ & $8$ & $\{0, 1, 2, 3, 4, 5, 6, 7, 8\}$ & $9$ & $17$ & $18$ \\
+$2$ & $7$ & $\{0, 1, 2, 3, 4, 5, 6, 7, 8\}$ & $9$ & $16$ & $35$ \\
+$3$ & $6$ & $\{0, 1, 2, 3, 4, 5, 6, 7, 8\}$ & $9$ & $15$ & $51$ \\
+$4$ & $5$ & $\{0, 1, 2, 3, 4, 5, 6, 7, 8\}$ & $9$ & $14$ & $66$ \\
+$5$ & $4$ & $\{4, 5, 6, 7, 8\}$ & $5$ & $9$ & $80$ \\
+$6$ & $3$ & $\{5, 6, 7, 8\}$ & $4$ & $7$ & $89$ \\
+$7$ & $2$ & $\{7, 8\}$ & $2$ & $4$ & $96$ \\
+$8$ & $1$ & $\emptyset$ & $0$ & $1$ & $100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[MAT-partition and dual exponents of $\cA_{G_{19}}$; \leandecl{isMAT\_counterArr}{1463}, \leandecl{finrank\_pInter\_counterArr}{1681}, and \leandecl{pMatExp\_counterBlocks}{1718}]\label{thm:mat}
+Let $K$ be any field admitting an injective map $\iota : \{0, 1, \dots, 8\} \hookrightarrow K$. Then $\pi(K) = (\pi_0(K), \dots, \pi_8(K))$ is an MAT-partition of $\cA_{G_{19}} = \cA_K(E_{\mathrm{all}})$ in~$K^{19}$, with $\dim_K T(\cA_{G_{19}}) = 1$, essential rank $\ell = 18$, and dual MAT exponents~\eqref{eq:exps}:
+\[
+  (e_0, e_1, \dots, e_{17}) = (1, 2, 3, 4, 5, 5, 5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9).
+\]
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:part}(3), $(a, b) \mapsto H_{ab}$ is injective on $E_{\mathrm{all}}$. Since $\lambda$ partitions $E_{\mathrm{all}}$ into $E_0, \dots, E_8$, the blocks $\pi_k(K)$ are pairwise disjoint, cover $\cA_{G_{19}}$, and have sizes $|\pi_k(K)| = |E_k| = (9 - k) + \alpha_k \ge 1$ as in Table~\ref{tab:blocks}. Fix $0 \le k \le 8$.
+
+\smallskip
+\noindent\emph{Verification of \textup{(MAT-1)}.} Define $\gamma_k : [19] \to [19]$ by
+\[
+  \gamma_k(v) := \begin{cases}
+    v \bmod (k + 1) & \text{if } v < 10, \\
+    (\ell_s + k) \bmod (k + 1) & \text{if } v = 10 + s \text{ and } \ell_s + k \le r_s, \\
+    v & \text{if } v = 10 + s \text{ and } \ell_s + k > r_s.
+  \end{cases}
+\]
+Every edge $(a, b) \in E_k$ satisfies $\gamma_k(a) = \gamma_k(b)$, and conversely every $v \in [19]$ satisfies $v \sim_{E_k} \gamma_k(v)$ (by strong induction on~$v$ for $v < 10$ via $(v - (k + 1), v) \in E_k$, via $(\ell_s + k, 10 + s) \in E_k$ for active ears, and trivially for inactive ears). Thus $u \sim_{E_k} v \Leftrightarrow \gamma_k(u) = \gamma_k(v)$. Since $\gamma_k(\gamma_k(v)) = \gamma_k(v)$ and $\gamma_k(v) \le v$ for all~$v$, we have $\rep_{\sim_{E_k}} = \gamma_k$ and $\Reps(\sim_{E_k}) = \{0, \dots, k\} \sqcup \{10 + s \mid \ell_s + k > r_s\}$. By Lemma~\ref{lem:part}(1), $\dim_K T(\pi_k(K)) = (k + 1) + (9 - \alpha_k) = 19 - |\pi_k(K)|$, so $19 - \dim_K T(\pi_k(K)) = |\pi_k(K)|$.
+
+\smallskip
+\noindent\emph{Verification of \textup{(MAT-2)}.} Define $x \in K^{19}$ by $x_v := \iota(v \bmod (k + 1))$ for $v < 10$ and $x_{10+s} := \iota((\ell_s + k) \bmod (k + 1))$ for $0 \le s \le 8$. Then $x \in T(\pi_k(K))$. For any $H_{ab} \in \cA_{< k}$, we have $(a, b) \in E_j$ with $0 \le j < k$: if $(a, b) = (a, a + j + 1)$ is a core edge, then $0 < j + 1 < k + 1$ gives $a \not\equiv b \pmod{k + 1}$; if $(a, b) = (\ell_s + j, 10 + s)$ is an ear edge, then $\ell_s + k = a + (k - j)$ with $0 < k - j < k + 1$ gives $a \not\equiv \ell_s + k \pmod{k + 1}$. By injectivity of~$\iota$, $x_a \ne x_b$ in both cases, so $x \notin H_{ab}$.
+
+\smallskip
+\noindent\emph{Verification of \textup{(MAT-3)}.} Fix $(a, b) \in E_k$. Since $H_{ab} = W_K(\mrg(=; a, b))$ and $(a, b) \notin E_{< k}$, Lemmas~\ref{lem:part}(3)--(4) and~\ref{lem:merge}(1) yield $|\cA_{< k}| - |(\cA_{< k})^{H_{ab}}| = |N_{E_{< k}, =}(a, b)|$. Two distinct vertices are adjacent in $E_{< k}$ if and only if either both lie in~$C$ at distance at most~$k$, or they are $10 + s$ and $w \in [\ell_s, \min(r_s, \ell_s + k - 1)]$.
+\begin{itemize}[leftmargin=1.8em]
+\item For a core edge $(a, a + k + 1)$, the common $E_{< k}$-neighbors in~$C$ are $\{a + 1, \dots, a + k\}$ (size~$k$), and no ear $10 + s$ is adjacent in $E_{< k}$ to both endpoints since $\ell_s \le a < a + k + 1 < \ell_s + k$ is impossible.
+\item For an active ear edge $(\ell_s + k, 10 + s)$ ($\ell_s + k \le r_s$), the $E_{< k}$-neighbors of $10 + s$ are $\{\ell_s, \dots, \ell_s + k - 1\}$ (size~$k$), each lying in~$C$ at distance in $\{1, \dots, k\}$ from $\ell_s + k$.
+\end{itemize}
+Hence $|N_{E_{< k}, =}(a, b)| = k$ in both cases, proving that $\pi(K)$ is an MAT-partition.
+
+Finally, $G_{19}$ is connected, so $\Reps(\sim_{E_{\mathrm{all}}}) = \{0\}$, $\dim_K T(\cA_{G_{19}}) = 1$ by Lemma~\ref{lem:part}(1), and $\ell = 18$. From $(|\pi_0|, \dots, |\pi_8|) = (18, 17, 16, 15, 14, 9, 7, 4, 1)$, evaluating $e_j = |\{k \mid 18 - j \le |\pi_k|\}|$ for $j = 0, \dots, 17$ directly yields~\eqref{eq:exps}.
+\end{proof}
+
+\begin{remark}[Sharpness of $|K| \ge 9$]\label{rem:k9}
+The threshold $|K| \ge 9$ is sharp for (MAT-2): at $k = 8$, we have $E_8 = \{(0, 9)\}$ and $E_{< 8} = E_{\mathrm{all}} \setminus \{(0, 9)\}$, so a witness $x \in T(\pi_8(K)) \setminus \bigcup_{H \in \cA_{< 8}} H$ assigns pairwise distinct elements $x_0, \dots, x_8 \in K$ to the $9$-clique $\{0, \dots, 8\}$ (with $x_9 = x_0$). By contrast, Theorem~\ref{thm:sc} needs no restriction on~$|K|$.
+\end{remark}
+
+\subsection{Characteristic polynomial over arbitrary fields and essentialization in~\texorpdfstring{$K^{18}$}{K\^{}18}}
+
+\begin{proposition}[Characteristic polynomial of $\cA_{G_{19}}$ over any field; see \leandecl{chromPoly\_eq\_X\_mul\_pChar}{4193}, \leandecl{pChar\_counterArr\_top}{4504}, and \leandecl{eq\_of\_monotone\_prod\_eq}{4601}]\label{prop:char}
+For every field~$K$, we have $\chi_{\cA_{G_{19}}}(K^{19}, t) = \prod_{j=0}^{17} (t - e_j)$ with $(e_0, \dots, e_{17})$ as in~\eqref{eq:exps}. Moreover, any nondecreasing tuple $(e_0', \dots, e_{17}') \in \N^{18}$ satisfying $\prod_{j=0}^{17} (t - e_j') = \chi_{\cA_{G_{19}}}(K^{19}, t)$ in $\Z[t]$ satisfies $e_j' = e_j$ for all $0 \le j \le 17$.
+\end{proposition}
+
+\begin{proof}
+Consider the chromatic polynomial $P(t) := \sum_{S \subseteq E_{\mathrm{all}}} (-1)^{|S|} \, t^{|\Reps(\sim_S)|} \in \Z[t]$. By Lemma~\ref{lem:part}(1) and~(3) together with $\dim_K T(\cA_{G_{19}}) = 1$, we have $P(t) = t \cdot \chi_{\cA_{G_{19}}}(K^{19}, t)$. For every integer $q \ge 0$, writing $q^{|\Reps(\sim_S)|} = |\{f : [19] \to [q] \mid \forall (a, b) \in S, \; f(a) = f(b)\}|$ and exchanging summation gives
+\[
+  P(q) = \sum_{f : [19] \to [q]} \sum_{S \subseteq B(f)} (-1)^{|S|},
+  \qquad
+  B(f) := \{(a, b) \in E_{\mathrm{all}} \mid f(a) = f(b)\},
+\]
+which counts proper $q$-colorings of~$G_{19}$. Coloring $0, 1, \dots, 18$ greedily for any integer $q \ge 19$: each $m \in \{0, \dots, 9\}$ has the $m$-clique $\{0, \dots, m - 1\}$ as its earlier neighbors ($q - m$ choices), and each $u_s = 10 + s$ has the $|I_s|$-clique $I_s \subseteq C$ as its earlier neighbors ($q - |I_s|$ choices). Thus
+\[
+  P(q) = \prod_{m=0}^{9} (q - m) \cdot \prod_{s=0}^{8} (q - |I_s|) = q \prod_{j=0}^{17} (q - e_j) \qquad (q \ge 19),
+\]
+as sorting $\{1, \dots, 9\} \sqcup \{5, 5, 5, 5, 6, 7, 7, 8, 8\}$ produces~\eqref{eq:exps}. Since $P(t) - t \prod_{j=0}^{17} (t - e_j) \in \Z[t]$ vanishes at infinitely many integers, it is zero, and cancelling~$t$ in $\Z[t]$ gives the first claim. For uniqueness, induct on the number of factors: if $\prod_{j=0}^{r} (t - e_j') = \prod_{j=0}^{r} (t - e_j)$ with both tuples nondecreasing, evaluating at $\max(e_r', e_r)$ forces $e_r' = e_r$, and cancelling $t - e_r$ in $\Z[t]$ concludes.
+\end{proof}
+
+\begin{proposition}[Essentialization in~$K^{18}$; \leandecl{essArr}{4761} and \leandecl{exists\_essential\_counter}{4793}]\label{prop:ess}
+Define $K$-linear maps $\varepsilon : K^{18} \to K^{19}$ and $\rho : K^{19} \to K^{18}$ by $(\varepsilon(y))_0 = 0$, $(\varepsilon(y))_{i+1} = y_i$, and $(\rho(x))_i = x_{i+1} - x_0$ for $0 \le i < 18$. Then $X \mapsto \varepsilon^{-1}(X)$ is a lattice isomorphism from $\{X \subseteq K^{19} \mid K \cdot \one \subseteq X\}$ onto all subspaces of~$K^{18}$, with inverse $Y \mapsto \rho^{-1}(Y)$ and $\dim_K \varepsilon^{-1}(X) + 1 = \dim_K X$. Setting $\cA_{\ess}(K) := \{\varepsilon^{-1}(H) \mid H \in \cA_{G_{19}}\}$ and $\pi_k^{\ess}(K) := \{\varepsilon^{-1}(H) \mid H \in \pi_k(K)\}$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $\dim_K \widetilde{H} + 1 = 18$ for all $\widetilde{H} \in \cA_{\ess}(K)$, $|\cA_{\ess}(K)| = 101$, and $T(\cA_{\ess}(K)) = \{0\}$;
+\item if $|K| \ge 9$, then $\pi^{\ess}(K)$ is an MAT-partition of $\cA_{\ess}(K)$ with the same block sizes and dual MAT exponents as $\pi(K)$; and
+\item $\chi_{\cA_{\ess}(K)}(Y, t) = \chi_{\cA_{G_{19}}}(\rho^{-1}(Y), t)$ for every subspace $Y \subseteq K^{18}$, so $\cA_{\ess}(K)$ admits a flag realizing the MAT exponent prefixes if and only if $\cA_{G_{19}}$ does.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We have $\rho \circ \varepsilon = \id_{K^{18}}$ and $\varepsilon(\rho(x)) = x - x_0 \one$, giving the mutually inverse lattice maps and the dimension shift $\dim_K \varepsilon^{-1}(X) + 1 = \dim_K X$ (as $\rho|_X : X \to \varepsilon^{-1}(X)$ is surjective with kernel $K \cdot \one$). Claim~(1) follows from $\dim_K H = 18$, injectivity on subspaces containing $K \cdot \one$, and $\varepsilon^{-1}(K \cdot \one) = \{0\}$. For~(2), $X \mapsto \varepsilon^{-1}(X)$ preserves intersections, restrictions, and cardinalities on subspaces containing $K \cdot \one$, while any (MAT-2) witness~$x$ for $\pi_k(K)$ maps to $\rho(x)$ for $\pi_k^{\ess}(K)$. For~(3), with $X = \rho^{-1}(Y)$, the bijection $R \mapsto \varepsilon^{-1}(R)$ from $(\cA_{G_{19}})^X$ onto $(\cA_{\ess}(K))^Y$ satisfies $\dim_K(Y \cap T(\varepsilon^{-1}(\cS))) = \dim_K(X \cap T(\cS)) - 1$ for every $\cS \subseteq (\cA_{G_{19}})^X$, matching Whitney's sum term by term and transporting complete flags bijectively.
+\end{proof}
+
+\section{Non-Flag-Accuracy of \texorpdfstring{$\cA_{G_{19}}$}{A\_G19} Over Every Field}\label{sec:noflag}
+
+Throughout this section, $K$ is an arbitrary field and $(e_0, \dots, e_{17})$ is the tuple~\eqref{eq:exps}, so
+\[
+  e_{17} = 9, \qquad e_{16} = e_{15} = e_{14} = 8, \qquad e_{13} = e_{12} = e_{11} = 7, \qquad e_{10} = e_9 = 6.
+\]
+
+\subsection{Core--ear decomposition and step dichotomy}
+For $F \subseteq E_{\mathrm{all}}$, abbreviate $r_F$ for $\sim_F$ on~$[19]$, and define the alive-ear set $A(F) := \{s \in \{0, \dots, 8\} \mid \forall c \in C, \; \neg r_F(c, u_s)\}$ (\leandecl{alive}{1746}), the core-representative set $\cC(F) := \{c \in \Reps(r_F) \mid c < 10\}$, the incidence predicate $\hits(r_F, c, s)$ asserting existence of $x \in C$ with $r_F(x, c)$ and $\ell_s \le x \le r_s$, and for $u, v \in \cC(F)$ the shared alive-ear set $\sh(F; u, v) := \{s \in A(F) \mid \hits(r_F, u, s) \text{ and } \hits(r_F, v, s)\}$.
+
+\begin{lemma}[Core--ear structure and step dichotomy; \leandecl{step\_dichotomy}{1900}]\label{lem:step}
+Let $F, F_1, F_2 \subseteq E_{\mathrm{all}}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $s \in A(F)$, the $r_F$-class of~$u_s$ is $\{u_s\}$, and $\Reps(r_F) = \cC(F) \sqcup \{u_s \mid s \in A(F)\}$, so $|\cC(F)| + |A(F)| = |\Reps(r_F)|$.
+\item In $Q(E_{\mathrm{all}}, r_F)$, the set $\cC(F)$ is a clique, $\{u_s \mid s \in A(F)\}$ is independent, and $c \in \cC(F)$ is adjacent to $u_s$ ($s \in A(F)$) if and only if $\hits(r_F, c, s)$.
+\item If $r_{F_1}$ refines $r_{F_2}$, $|\Reps(r_{F_1})| = |\Reps(r_{F_2})| + 1$, and $|Q(E_{\mathrm{all}}, r_{F_1})| = |Q(E_{\mathrm{all}}, r_{F_2})| + d$, then one of two alternatives holds:
+\begin{itemize}[leftmargin=1.6em]
+\item \textup{(Ear absorption)} there exists $s \in A(F_1)$ with $d \le |I_s|$, $A(F_2) = A(F_1) \setminus \{s\}$, and $r_{F_2}|_{C \times C} = r_{F_1}|_{C \times C}$ (so $\cC(F_2) = \cC(F_1)$);
+\item \textup{(Core merge)} there exist $u, v \in \cC(F_1)$ with $u < v$, $(|\cC(F_1)| - 1) + |\sh(F_1; u, v)| = d$, $A(F_2) = A(F_1)$, $r_{F_2} \Leftrightarrow \mrg(r_{F_1}; u, v)$, and $|\cC(F_2)| = |\cC(F_1)| - 1$.
+\end{itemize}
+\item Under the hypotheses of~\textup{(3)}, every $s \in A(F_1)$ with $|I_s| < d$ lies in $A(F_2)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Every edge in~$F$ incident to~$u_s$ has its other endpoint in~$C$, so $s \in A(F)$ implies that $\{u_s\}$ is a singleton $r_F$-class with $u_s \in \Reps(r_F)$; conversely, any $u_s \in \Reps(r_F)$ cannot be $r_F$-equivalent to any $c < 10$ (else $\rep_{r_F}(u_s) \le c < 10$), so $s \in A(F)$.
+
+(2) Follows immediately from Definition~\ref{def:G19} and~(1), since $C$ is a clique, $U$ is independent, and $(x, u_s) \in E_{\mathrm{all}}$ projects to $(c, u_s)$ ($c \in \cC(F)$, $s \in A(F)$) if and only if $x \in I_s$ and $\rep_{r_F}(x) = c$.
+
+(3) Lemma~\ref{lem:merge}(2) supplies $u, v \in \Reps(r_{F_1})$ with $u < v$, $r_{F_2} \Leftrightarrow \mrg(r_{F_1}; u, v)$, $(u, v) \in Q(E_{\mathrm{all}}, r_{F_1})$, and $1 + |N_{E_{\mathrm{all}}, r_{F_1}}(u, v)| = d$. By (1)--(2), either $u \in \cC(F_1)$ and $v = u_s$ ($s \in A(F_1)$), in which case $d = |\{w \in \cC(F_1) \mid \hits(r_{F_1}, w, s)\}| \le |I_s|$ (picking one witness in $I_s$ per class), $A(F_2) = A(F_1) \setminus \{s\}$, and $r_{F_2}|_{C \times C} = r_{F_1}|_{C \times C}$; or $u, v \in \cC(F_1)$, in which case $N_{E_{\mathrm{all}}, r_{F_1}}(u, v) = (\cC(F_1) \setminus \{u, v\}) \sqcup \{u_s \mid s \in \sh(F_1; u, v)\}$, giving $d = (|\cC(F_1)| - 1) + |\sh(F_1; u, v)|$, $A(F_2) = A(F_1)$, and $|\cC(F_2)| = |\cC(F_1)| - 1$. Claim~(4) is immediate from~(3).
+\end{proof}
+
+\subsection{High-level steps: \texorpdfstring{$17 \to 16$ and $16 \to 15 \to 14 \to 13$}{17 to 16 and 16 to 15 to 14 to 13}}
+Call $(x, y) \in C \times C$ a \emph{far pair} (\leandecl{isFarPair}{2101}) if $x \in \{0, 1, 2\}$, $y \in \{7, 8, 9\}$, and $(x, y) \ne (2, 7)$, and a \emph{corner pair} (\leandecl{isCornerPair}{2104}) if $x \in \{0, 1\}$ and $y \in \{8, 9\}$. Whenever every nontrivial core relation $r_F(x, y)$ ($x < y$) is a far pair, each core class is a singleton or a $2$-element far pair $\{x, y\}$ (\leandecl{far\_class\_dichotomy}{2146}), and $|\cC(F)| = 10 - (\text{number of far pairs}) \in \{7, 8, 9, 10\}$ (\leandecl{card\_coreReps\_of\_far}{2198}). Define $\InvHigh(F)$ (\leandecl{InvHigh}{2110}) as the conjunction of:
+\begin{enumerate}[label=\textup{(H\arabic*)},leftmargin=3.0em]
+\item $\{0, 1, 2, 3, 4, 5, 6\} \subseteq A(F)$;
+\item for all $x, y \in C$ with $x < y$, $r_F(x, y)$ implies that $(x, y)$ is a far pair;
+\item there exists a corner pair $(x, y)$ with $r_F(x, y)$; and
+\item if $|\cC(F)| = 8$, then pairing~$2$ implies $8 \notin A(F)$ and pairing~$7$ implies $7 \notin A(F)$.
+\end{enumerate}
+
+\begin{lemma}[First step $17 \to 16$, $d = 9$; \leandecl{step\_17\_to\_16}{2304}]\label{lem:step17}
+If $F_{16} \subseteq E_{\mathrm{all}}$ satisfies $|\Reps(r_{F_{16}})| = 18$ and $|Q(E_{\mathrm{all}}, r_\emptyset)| = |Q(E_{\mathrm{all}}, r_{F_{16}})| + 9$, then $\InvHigh(F_{16})$ holds.
+\end{lemma}
+
+\begin{proof}
+At $F_{17} = \emptyset$, $|\Reps(r_\emptyset)| = 19$, $|\cC(\emptyset)| = 10$, and $A(\emptyset) = \{0, \dots, 8\}$. Since $\max_s |I_s| = 8 < 9$, Lemma~\ref{lem:step}(3) forces a core merge of singletons $u < v$ with $\sh(\emptyset; u, v) = \emptyset$ and $A(F_{16}) = \{0, \dots, 8\}$. Avoiding $I_7 = [0, 7]$ forces $v \in \{8, 9\}$ and avoiding $I_8 = [2, 9]$ forces $u \in \{0, 1\}$, so $(u, v)$ is a corner pair, $|\cC(F_{16})| = 9$, and (H1)--(H4) hold.
+\end{proof}
+
+\begin{lemma}[High-level step preservation, $d = 8$; \leandecl{invHigh\_step}{2378}]\label{lem:high}
+Let $F_1, F_2 \subseteq E_{\mathrm{all}}$ satisfy $r_{F_1} \Rightarrow r_{F_2}$, $|\Reps(r_{F_1})| \ge 16$, $|\Reps(r_{F_1})| = |\Reps(r_{F_2})| + 1$, and $|Q(E_{\mathrm{all}}, r_{F_1})| = |Q(E_{\mathrm{all}}, r_{F_2})| + 8$. If $\InvHigh(F_1)$ holds, then $\InvHigh(F_2)$ holds.
+\end{lemma}
+
+\begin{proof}
+Since $|I_s| \le 7 < 8$ for $s \in \{0, \dots, 6\}$, Lemma~\ref{lem:step}(4) preserves~(H1). By Lemma~\ref{lem:step}(3), an ear absorption leaves $r_{F_1}|_{C \times C}$ and $|\cC(F_1)|$ unchanged and shrinks $A(F_1)$, preserving (H2)--(H4). Assume a core merge of $u < v$ in $\cC(F_1)$ with $(|\cC(F_1)| - 1) + |\sh(F_1; u, v)| = 8$ and $A(F_2) = A(F_1)$. By (H2)--(H3), $|\cC(F_1)| \in \{7, 8, 9\}$.
+
+\emph{Case~1: $|\cC(F_1)| = 7$.} Then $|\sh(F_1; u, v)| = 2$ and $|A(F_1)| \ge 16 - 7 = 9$, so $A(F_1) = \{0, \dots, 8\}$, and $\{0, 1, 2\}$ is matched with $\{7, 8, 9\}$, leaving singletons $\{3, 4, 5, 6\}$. However, two far pairs share $\{0, 3, 5\}$, a far pair and $b \in [3, 6]$ share $\{5, 6, 7\}$, and two singletons in $[3, 6]$ share $\{1, 4, 5\}$---in every case $|\sh(F_1; u, v)| \ge 3$, a contradiction.
+
+\emph{Case~2: $|\cC(F_1)| = 9$.} Then $\sh(F_1; u, v) = \emptyset$. A far pair $\{u, y_u\}$ would share $I_5 = [0, 6]$ (if $v \le 6$) or $I_6 = [3, 9]$ (if $v \ge 7$) with~$v$, and a far pair $\{v, y_v\}$ would satisfy $u < v \le 2$ and share~$I_5$ with~$u$. Hence $u < v$ are singletons; avoiding $I_5 = [0, 6]$, $I_6 = [3, 9]$, and $I_4 = [2, 7]$ makes $(u, v)$ a far pair. Here $|\cC(F_2)| = 8$ and the prior pair of $r_{F_1}$ is a corner pair ($x \le 1$, $y \ge 8$): if $2$ is paired in $r_{F_2}$ then $u = 2$ and $v \ge 7$, so $2, v \in I_8 = [2, 9]$ forces $8 \notin A(F_1) = A(F_2)$; if $7$ is paired in $r_{F_2}$ then $u \le 1$ and $v = 7$, so $u, 7 \in I_7 = [0, 7]$ forces $7 \notin A(F_1) = A(F_2)$. Thus (H2)--(H4) hold.
+
+\emph{Case~3: $|\cC(F_1)| = 8$.} Then $|\sh(F_1; u, v)| = 1$ and $|A(F_1)| \ge 8$, so $7 \in A(F_1)$ or $8 \in A(F_1)$. A far pair $\{u, y_u\}$ shares $\{0, 5\}$ ($v \le 4$), $\{5, 6\}$ ($v \in \{5, 6\}$), or $\{3, 6\}$ ($v \ge 7$) with~$v$, and a far pair $\{v, y_v\}$ shares $\{0, 5\}$ with $u < v \le 2$, so $u < v$ are singletons alongside two disjoint far pairs $(p_1, q_1), (p_2, q_2)$ ($p_1 < p_2 \le 2$, $q_1, q_2 \in \{7, 8, 9\}$). Every non-far singleton pair $(u, v)$ has $|\sh(F_1; u, v)| \ge 2$:
+\begin{itemize}[leftmargin=1.8em]
+\item $3 \le u < v \le 7$: shares $\{2, 4\}$;
+\item $u \ge 3$, $v \in \{8, 9\}$: then $7 \in \{q_1, q_2\}$ is paired, so (H4) gives $7 \notin A(F_1)$, hence $8 \in A(F_1)$, and $u, v \in [3, 9]$ share $\{6, 8\}$;
+\item $u \le 2$, $v \le 4$: shares $\{0, 5\}$; \quad $u = 2$, $v \in \{5, 6\}$: shares $\{1, 5\}$;
+\item $u \in \{0, 1\}$, $v \in \{5, 6\}$: then $p_2 = 2$ is paired, so (H4) gives $8 \notin A(F_1)$, hence $7 \in A(F_1)$, and $u, v \in [0, 6]$ share $\{5, 7\}$;
+\item $(u, v) = (2, 7)$: shares $\{4, 7\}$ if $7 \in A(F_1)$ and $\{4, 8\}$ if $8 \in A(F_1)$.
+\end{itemize}
+Thus $(u, v)$ is a far pair and $|\cC(F_2)| = 7$, preserving (H2)--(H4).
+\end{proof}
+
+\subsection{Seven-class regimes, middle steps \texorpdfstring{$13 \to 10$}{13 to 10}, and terminal obstruction}
+For an equivalence relation~$r$ on~$[19]$ and $A \subseteq \{0, \dots, 8\}$, write $\LeftS(r, A)$ (\leandecl{Left7}{2899}) if: (1) for all $x, y \in C$ with $x < y$, $r(x, y)$ implies $x \le 2$ and $y \ge 5$; (2) each $x \in \{0, 1, 2\}$ is paired with some $y \in [5, 9]$; (3) each of $8$ and~$9$ is paired with some $x \in \{0, 1, 2\}$; and (4) if some $x \in \{0, 1, 2\}$ is paired with $y \in \{5, 6\}$, then $5 \notin A$. Using the palindromic involution $\varphi(a) = 9 - a$ on~$C$ and $s \mapsto s^*$ from Table~\ref{tab:ears} (which satisfies $\ell_{s^*} \le 9 - x \le r_{s^*} \Leftrightarrow \ell_s \le x \le r_s$, stabilizes $\{0, 1, 2, 3\}$, $\{0, 1, 2, 3, 4\}$, and $\{5, 6, 7, 8\}$, and swaps $5$ with~$6$), define $\RightS(r, A) :\Leftrightarrow \LeftS(r^\varphi, A^*)$ (\leandecl{Right7}{2956}), where $r^\varphi(a, b) :\Leftrightarrow r(\varphi(a), \varphi(b))$ and $A^* := \{s^* \mid s \in A\}$, and set $\GoodS(F)$ (\leandecl{Good7}{2959}) when $|\cC(F)| = 7$ and $\LeftS(r_F, A(F)) \vee \RightS(r_F, A(F))$.
+
+\begin{lemma}[Shared-ear lower bounds for $7$-class configurations; \leandecl{good7\_shared\_ge\_one}{3182} and \leandecl{good7\_shared\_ge\_two}{3227}]\label{lem:good7}
+Let $F \subseteq E_{\mathrm{all}}$ satisfy $\GoodS(F)$, and let $u, v \in \cC(F)$ with $u < v$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $\{0, 1, 2, 3\} \subseteq A(F)$, then $|\sh(F; u, v)| \ge 1$.
+\item If $\{0, 1, 2, 3, 4\} \subseteq A(F)$ and $|A(F)| \ge 6$, then $|\sh(F; u, v)| \ge 2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By palindromic symmetry it suffices to assume $\LeftS(r_F, A(F))$: the $7$ core classes consist of three pairs $\{x_i, y_i\}$ matching $\{0, 1, 2\}$ into $[5, 9]$ and covering $\{8, 9\}$, together with four singletons in $[3, 7]$.
+
+(1) Two pairs share ear~$0$ ($[0, 2] \subseteq I_0 = [0, 4]$); a pair $\{x_1, y_1\}$ and a singleton $\{b\}$ share ear~$0$ if $b \in \{3, 4\}$ and ear~$3$ ($I_3 = [5, 9]$) if $b \in \{5, 6, 7\}$; and two singletons in $[3, 7]$ share ear~$2$ ($I_2 = [3, 7]$). (Under reflection, $\RightS$ uses $I_0$, $I_1 = [2, 6]$, and~$I_3$.)
+
+(2) Pick $s_{\mathrm{ext}} \in A(F) \cap \{5, 6, 7, 8\}$; by condition~(4) of $\LeftS$, if $s_{\mathrm{ext}} = 5$ then the three paired right endpoints are $\{7, 8, 9\}$. Two pairs share $\{0, 3\}$, and two singletons in $[3, 7]$ share $\{2, 4\}$. For a pair $\{x_1, y_1\}$ and a singleton $\{b\}$:
+\begin{itemize}[leftmargin=1.8em]
+\item if $b \in \{3, 4\}$, they share ear~$0$, plus ear~$2$ when $y_1 \le 7$ ($y_1, b \in [3, 7]$) and $s_{\mathrm{ext}}$ when $y_1 \in \{8, 9\}$ (as $x_1, b \in [0, 4] \subseteq I_5 \cap I_7$ and $y_1, b \in [3, 9] = I_6 \subseteq I_8$);
+\item if $b \in \{5, 6, 7\}$, they share ear~$3$, plus ear~$4$ ($I_4 = [2, 7]$) when $y_1 \le 7$ or $x_1 = 2$, while if $y_1 \in \{8, 9\}$ and $x_1 \in \{0, 1\}$ they share $s_{\mathrm{ext}}$: for $s_{\mathrm{ext}} \in \{6, 8\}$ via $y_1, b \in [5, 9] \subseteq I_6 \cap I_8$, for $s_{\mathrm{ext}} = 7$ via $x_1, b \in [0, 7] = I_7$, and for $s_{\mathrm{ext}} = 5$ via $x_1, b \in [0, 6] = I_5$ (since $b = 7$ is already paired when $s_{\mathrm{ext}} = 5$).
+\end{itemize}
+Thus $|\sh(F; u, v)| \ge 2$ in all cases.
+\end{proof}
+
+Define $\InvMid(F)$ (\leandecl{InvMid}{3294}) to mean that $\{0, 1, 2, 3, 4\} \subseteq A(F)$ and either \textup{(M1)} $|\cC(F)| \ge 8$ with (H2)--(H3), or \textup{(M2)} $\GoodS(F)$. Clearly $\InvHigh(F)$ implies $\InvMid(F)$ (\leandecl{invMid\_of\_invHigh}{3301}).
+
+\begin{lemma}[Middle-level step preservation, $d = 7$; \leandecl{invMid\_step}{3411}]\label{lem:mid}
+Let $F_1, F_2 \subseteq E_{\mathrm{all}}$ satisfy $r_{F_1} \Rightarrow r_{F_2}$, $|\Reps(r_{F_1})| \ge 13$, $|\Reps(r_{F_1})| = |\Reps(r_{F_2})| + 1$, and $|Q(E_{\mathrm{all}}, r_{F_1})| = |Q(E_{\mathrm{all}}, r_{F_2})| + 7$. If $\InvMid(F_1)$ holds, then $\InvMid(F_2)$ holds.
+\end{lemma}
+
+\begin{proof}
+Since $|I_s| \le 6 < 7$ for $s \in \{0, 1, 2, 3, 4\}$, Lemma~\ref{lem:step}(4) preserves $\{0, 1, 2, 3, 4\} \subseteq A(F_2)$, and ear absorption preserves both (M1) and~(M2). Assume a core merge of $u < v$ in $\cC(F_1)$ with $(|\cC(F_1)| - 1) + |\sh(F_1; u, v)| = 7$ and $A(F_2) = A(F_1)$. Branch~(M2) is excluded because $|\cC(F_1)| = 7$ and $|\Reps(r_{F_1})| \ge 13$ give $|A(F_1)| \ge 6$, whence $6 + |\sh(F_1; u, v)| \ge 8 > 7$ by Lemma~\ref{lem:good7}(2). In branch~(M1), we must have $|\cC(F_1)| = 8$, $\sh(F_1; u, v) = \emptyset$, $|\cC(F_2)| = 7$, and two disjoint far pairs $(p_1, q_1), (p_2, q_2)$ ($p_1 < p_2 \le 2$, $q_1, q_2 \in \{7, 8, 9\}$, $(p_i, q_i) \ne (2, 7)$) including a corner pair $(c_x, c_y)$. Avoiding $I_0 = [0, 4]$ and $I_3 = [5, 9]$ forces $u < v$ to be core singletons with $u \le 4$ and $v \ge 5$, and avoiding $I_4 = [2, 7]$ yields either ($u \le 1$ and $v \ge 5$) or ($u \le 4$ and $v \ge 8$):
+\begin{itemize}[leftmargin=1.8em]
+\item If $u \le 1$ and $v \ge 5$, then $\{u, p_1, p_2\} = \{0, 1, 2\}$ is matched with $\{v, q_1, q_2\} \subseteq [5, 9]$; here $p_2 = 2$ gives $q_2 \in \{8, 9\}$ and $p_1 = c_x$ gives $q_1 = c_y \in \{8, 9\}$, so $\{q_1, q_2\} = \{8, 9\}$, and if $v \in \{5, 6\}$ then $u, v \in I_5 = [0, 6]$ forces $5 \notin A(F_2)$, giving $\LeftS(r_{F_2}, A(F_2))$.
+\item If $u \le 4$ and $v \ge 8$, then $\{v, q_1, q_2\} = \{7, 8, 9\}$ is matched with $\{u, p_1, p_2\} \subseteq [0, 4]$; if $p_2 = 2$ then $q_2 \in \{8, 9\}$ and $v \in \{8, 9\}$ force $q_1 = 7$, contradicting the corner pair $(c_x, c_y)$, so $\{p_1, p_2\} = \{0, 1\}$, and if $u \in \{3, 4\}$ then $u, v \in I_6 = [3, 9]$ forces $6 \notin A(F_2)$, giving $\RightS(r_{F_2}, A(F_2))$.
+\end{itemize}
+Hence $\GoodS(F_2)$ holds, establishing $\InvMid(F_2)$.
+\end{proof}
+
+\begin{theorem}[Non-existence of an exponent-realizing flag; \leandecl{not\_pFlagWith\_counterArr}{3817}]\label{thm:noflag}
+For every field~$K$, there exists no monotone map $X : \{0, 1, \dots, 17\} \to L(\cA_{G_{19}})$ such that $\dim_K X_i - \dim_K T(\cA_{G_{19}}) = i + 1$ and $\chi_{\cA_{G_{19}}}(X_i, t) = \prod_{j=0}^{i} (t - e_j)$ for all $0 \le i \le 17$.
+\end{theorem}
+
+\begin{proof}
+Suppose such a monotone flag $(X_0, \dots, X_{17})$ exists. Write $X_k = T(\cB_k)$ with $\cB_k \subseteq \cA_{G_{19}}$, and set $F_k := \{p \in E_{\mathrm{all}} \mid H_p \in \cB_k\}$ for $k \le 16$ and $F_{17} := \emptyset$. By Lemma~\ref{lem:part}(1) and $\dim_K T(\cA_{G_{19}}) = 1$, we have $X_k = W_K(r_{F_k})$ and $|\Reps(r_{F_k})| = k + 2$ for all $0 \le k \le 17$; by Lemma~\ref{lem:part}(2), $r_{F_{k+1}}$ refines $r_{F_k}$ for $0 \le k \le 16$; and by Lemmas~\ref{lem:sublead} and~\ref{lem:part}(4), $|Q(E_{\mathrm{all}}, r_{F_k})| = \sum_{j=0}^{k} e_j$ for all $1 \le k \le 17$, so $|Q(E_{\mathrm{all}}, r_{F_{k+1}})| = |Q(E_{\mathrm{all}}, r_{F_k})| + e_{k+1}$ for $1 \le k \le 16$.
+
+Lemma~\ref{lem:step17} gives $\InvHigh(F_{16})$ ($e_{17} = 9$). Applying Lemma~\ref{lem:high} three times ($e_{16} = e_{15} = e_{14} = 8$, $|\Reps(r_{F_{k+1}})| \ge 16$) gives $\InvHigh(F_{13})$, hence $\InvMid(F_{13})$. Applying Lemma~\ref{lem:mid} three times ($e_{13} = e_{12} = e_{11} = 7$, $|\Reps(r_{F_{k+1}})| \ge 13$) gives $\InvMid(F_{10})$. Since $|\cC(F_{10})| + |A(F_{10})| = 12$ and $\{0, 1, 2, 3, 4\} \subseteq A(F_{10})$, we have $|\cC(F_{10})| \le 7$, excluding~(M1) and forcing $\GoodS(F_{10})$ with $A(F_{10}) = \{0, 1, 2, 3, 4\}$. At step $10 \to 9$ ($e_{10} = 6$), Lemma~\ref{lem:good7}(1) rules out a core merge (drop $\ge 6 + 1 = 7 > 6$), so Lemma~\ref{lem:step}(3) forces absorption of the unique ear in $A(F_{10})$ of length $\ge 6$, namely~$u_4$, leaving $\GoodS(F_9)$ with $A(F_9) = \{0, 1, 2, 3\}$. At step $9 \to 8$ ($e_9 = 6$), every $s \in A(F_9)$ satisfies $|I_s| = 5 < 6$ (ruling out ear absorption) while Lemma~\ref{lem:good7}(1) still gives $(7 - 1) + |\sh(F_9; u, v)| \ge 7 > 6$ (ruling out a core merge), contradicting Lemma~\ref{lem:step}(3).
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:card9}, \ref{thm:ess}, \ref{thm:main}, and~\ref{thm:sc}]
+Theorem~\ref{thm:card9} combines Theorems~\ref{thm:mat} and~\ref{thm:noflag} with Proposition~\ref{prop:equiv} (inductive freeness follows from chordality of~$G_{19}$ \cite{Sta72,ER94}, and accuracy from \cite[Theorem~1.2]{MR21} or directly from Remark~\ref{rem:acc}). Theorem~\ref{thm:ess} follows from Theorem~\ref{thm:card9} and Proposition~\ref{prop:ess}. Theorem~\ref{thm:main} specializes Theorem~\ref{thm:card9} to $K = \Q$, refuting Problem~1.12 and (as every ind-flag-accurate arrangement is flag-accurate) Problem~1.13. Finally, for Theorem~\ref{thm:sc}, Proposition~\ref{prop:seo} shows that $G_{19}$ is strongly chordal, and over any field~$K$ a flag-accuracy witness $((e_0', \dots, e_{17}'), (X_0, \dots, X_{17}))$ satisfies $X_{17} = K^{19}$, hence $e_j' = e_j$ for all~$j$ by Proposition~\ref{prop:char}, contradicting Theorem~\ref{thm:noflag}.
+\end{proof}
+
+\section{Structural Remarks and Open Problems}\label{sec:remarks}
+
+\begin{remark}[Hereditary inductive freeness and explicit two-chain accuracy]\label{rem:acc}
+For every flat $X = W_K(r_F) \in L(\cA_{G_{19}})$, Lemma~\ref{lem:step}(2) identifies $(\cA_{G_{19}})^X$ with the graphic arrangement of a split (hence chordal, supersolvable, and inductively free) graph with core clique $\cC(F)$ (exponents $1, \dots, |\cC(F)| - 1$) and independent ears $\{u_s \mid s \in A(F)\}$ (each contributing its quotient degree $|\{c \in \cC(F) \mid \hits(r_F, c, s)\}|$). Over \emph{every} field~$K$, accuracy of $\cA_{G_{19}}$ is witnessed by two overlapping flags (overlapping at essential ranks $d \in \{10, 11\}$):
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Bottom flag $X_1 < \cdots < X_{11}$:} from $X_9 = T(\pi_4(K))$ with five core classes $\{0, 5\}$, $\{1, 6\}$, $\{2, 7\}$, $\{3, 8\}$, $\{4, 9\}$ and alive ears $\{0, 1, 2, 3, 4\}$ (exponents $(1, 2, 3, 4, 5^5)$), descend to~$X_1$ by absorbing $u_4, u_3, u_2, u_1, u_0$ in turn and merging $\{0, 5\}$ successively with $\{1, 6\}$, $\{2, 7\}$, and $\{3, 8\}$; ascend to~$X_{10}$ by splitting $\{2, 7\}$ into $\{2\}$ and~$\{7\}$ (raising~$u_4$ to degree~$6$ while $u_0, \dots, u_3$ remain at~$5$), and to~$X_{11}$ by adjoining~$u_7$ (degree~$6$).
+\item \emph{Top flag $X_{18}' > \cdots > X_{10}'$:} from $X_{18}' = K^{19}$, sequentially merge $\{0, 9\}$ ($-9$), absorb~$u_8$ ($-8$), merge $\{2, 8\}$ ($-8$), absorb~$u_7$ ($-8$), absorb~$u_5$ ($-7$), merge $\{1, 5\}$ ($-7$), absorb~$u_6$ ($-7$), and absorb~$u_4$ ($-6$), ending at the left seven-class partition with pairs $\{0, 9\}$, $\{1, 5\}$, $\{2, 8\}$, singletons $\{3\}$, $\{4\}$, $\{6\}$, $\{7\}$, and alive ears $\{0, 1, 2, 3\}$.
+\end{itemize}
+\end{remark}
+
+\begin{remark}[Strict irredundancy of all nine ears]\label{rem:min}
+For every $s \in \{0, \dots, 8\}$, the $18$-vertex induced subgraph $G_{19} - u_s$ has a flag-accurate graphic arrangement $\cA_{G_{19} - u_s}$ of essential rank~$17$, so no proper ear subset of~$G_{19}$ gives a counterexample over $K_{10}$.
+\end{remark}
+
+\begin{remark}[Remaining open problems]\label{rem:open}
+Because the ears of~$G_{19}$ attach to proper subintervals of differing lengths in~$C$, $G_{19}$ is strongly chordal (split-interval) but not a unit interval graph. Thus Conjectures~1.10 and~1.11 of~\cite{MRT24} (flag-accuracy and ind-flag-accuracy of ideal arrangements in Weyl arrangements, corresponding in type~$A$ to unit interval graphs) remain open, as does determining the minimum rank $\ell \in [5, 18]$ of an MAT-free or strongly chordal graphic arrangement failing flag-accuracy (the lower bound $\ell \ge 5$ being \cite[Corollary~3.17]{MRT24}).
+\end{remark}
+
+\section{Formal Verification in \texorpdfstring{Lean~4}{Lean 4}}\label{sec:lean}
+
+The construction of~$G_{19}$ and all proofs in Sections~\ref{sec:prelim}--\ref{sec:noflag} are completely formalized and verified in Lean~4 in \texttt{Arxiv230200343.lean} (5,265~lines, 179~top-level declarations) over seven imports from Mathlib~\cite{Mathlib20}, paired with the statement module \texttt{Challenge.lean} (170~lines) and checked with \texttt{comparator}. The development contains zero \texttt{sorry} placeholders, zero \texttt{decide} or \texttt{native\_decide} calls, zero \texttt{maxHeartbeats} overrides, and zero custom axioms; every exported theorem depends solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:public} lists all fifteen public declarations in namespace \texttt{Arxiv230200343}, and Table~\ref{tab:sections} gives the section-by-section inventory of \texttt{Arxiv230200343.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Public declarations in \texttt{Arxiv230200343.lean} (namespace \texttt{Arxiv230200343}).}\label{tab:public}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Lean~4 declaration & Line & Mathematical role \\
+\midrule
+\texttt{Flat} & 4977 & Linear subspaces of $K^n$ \\
+\texttt{Arrangement} & 4980 & Finite central arrangements in $K^n$ \\
+\texttt{intersection} & 4983 & Common intersection $T(\cA)$ \\
+\texttt{restrict} & 4987 & Flat restriction $\cA^X$ \\
+\texttt{earlier} & 4993 & Earlier-block union $\cA_{< i}$ \\
+\texttt{IsMATPartition} & 5004 & MAT-partition predicate (Definition~\ref{def:mat}) \\
+\texttt{characteristic} & 5016 & Whitney characteristic polynomial $\chi_{\cA}(X, t)$ \\
+\texttt{matExponent} & 5027 & Dual MAT exponent $e_j(\pi)$ (Definition~\ref{def:mat}) \\
+\texttt{graphicArrangement} & 5034 & Graphic arrangement $\cA_G$ in $K^n$ \\
+\texttt{IsStronglyChordal} & 5050 & Farber strong elimination ordering (Section~\ref{sec:mat}) \\
+\texttt{IsFlagAccurate} & 5063 & Flag-accuracy predicate (Proposition~\ref{prop:equiv}) \\
+\texttt{exists\_mat\_free\_not\_flag\_accurate\_of\_card\_ge\_nine} & 5076 & Theorem~\ref{thm:card9} ($K^{19}$, $|K| \ge 9$) \\
+\texttt{exists\_essential\_mat\_free\_not\_flag\_accurate\_of\_card\_ge\_nine} & 5120 & Theorem~\ref{thm:ess} ($K^{18}$, $T(\cA) = \{0\}$) \\
+\texttt{arxiv\_2302\_00343} & 5138 & Theorem~\ref{thm:main} (Problems~1.12 and~1.13) \\
+\texttt{exists\_strongly\_chordal\_graphic\_not\_flag\_accurate} & 5160 & Theorem~\ref{thm:sc} (Conjecture~6.20, any~$K$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Section-by-section inventory of \texttt{Arxiv230200343.lean} (5,265~lines, 179~declarations).}\label{tab:sections}
+\footnotesize
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Lines & Count & Decls & Contents \\
+\midrule
+57--839 & 783 & 57 & Partition subspaces, graphic hyperplanes, quotient-edge merges \\
+840--960 & 121 & 3 & Subleading coefficient of Whitney's characteristic polynomial \\
+961--1743 & 783 & 29 & Palindromic graph $G_{19}$, nine-block MAT-partition, dual exponents \\
+1744--3999 & 2,256 & 43 & Field-independent top-down flag obstruction ($17 \to 8$) \\
+4000--4642 & 643 & 17 & Farber strong elimination ordering and chromatic/characteristic polynomial \\
+4643--4969 & 327 & 15 & Essentialization of $\cA_{G_{19}}$ in $K^{18}$ ($T(\cA) = \{0\}$) \\
+4970--5265 & 296 & 15 & Public definitions, Theorems~\ref{thm:card9}--\ref{thm:sc}, and axiom checks \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Abe16}
+T.~Abe, \emph{Divisionally free arrangements of hyperplanes}, Invent. Math. \textbf{204} (2016), no.~1, 317--346, \texttt{doi:10.1007/s00222-015-0615-7}.
+
+\bibitem{ABCHT16}
+T.~Abe, M.~Barakat, M.~Cuntz, T.~Hoge, and H.~Terao, \emph{The freeness of ideal subarrangements of Weyl arrangements}, J. Eur. Math. Soc. (JEMS) \textbf{18} (2016), no.~6, 1339--1348, \texttt{doi:10.4171/JEMS/615}.
+
+\bibitem{CM20}
+M.~Cuntz and P.~M\"ucksch, \emph{MAT-free reflection arrangements}, Electron. J. Combin. \textbf{27} (2020), no.~1, Paper No.~P1.28, 25~pp., \texttt{doi:10.37236/8820}.
+
+\bibitem{ER94}
+P.~H. Edelman and V.~Reiner, \emph{Free hyperplane arrangements between $A_{n-1}$ and $B_n$}, Math. Z. \textbf{215} (1994), no.~3, 347--365, \texttt{doi:10.1007/BF02571719}.
+
+\bibitem{Far83}
+M.~Farber, \emph{Characterizations of strongly chordal graphs}, Discrete Math. \textbf{43} (1983), no.~2--3, 173--189, \texttt{doi:10.1016/0012-365X(83)90154-1}.
+
+\bibitem{Mathlib20}
+The mathlib Community, \emph{The Lean mathematical library}, Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020), Association for Computing Machinery, New York, 2020, pp.~367--381, \texttt{doi:10.1145/3372885.3373824}.
+
+\bibitem{MR21}
+P.~M\"ucksch and G.~R\"ohrle, \emph{Accurate arrangements}, Adv. Math. \textbf{383} (2021), Paper No.~107702, 30~pp., \texttt{doi:10.1016/j.aim.2021.107702}.
+
+\bibitem{MRT24}
+P.~M\"ucksch, G.~R\"ohrle, and T.~N. Tran, \emph{Flag-accurate arrangements}, Innov. Incidence Geom. \textbf{21} (2024), no.~1, 57--116, \texttt{doi:10.2140/iig.2024.21.57}, \texttt{arXiv:2302.00343v1}.
+
+\bibitem{OT92}
+P.~Orlik and H.~Terao, \emph{Arrangements of Hyperplanes}, Grundlehren der mathematischen Wissenschaften, vol.~300, Springer-Verlag, Berlin, 1992, \texttt{doi:10.1007/978-3-662-02772-1}.
+
+\bibitem{Sta72}
+R.~P. Stanley, \emph{Supersolvable lattices}, Algebra Universalis \textbf{2} (1972), 197--217, \texttt{doi:10.1007/BF02945028}.
+
+\bibitem{Ter80}
+H.~Terao, \emph{Arrangements of hyperplanes and their freeness~I}, J. Fac. Sci. Univ. Tokyo Sect.~IA Math. \textbf{27} (1980), no.~2, 293--312.
+
+\bibitem{Ter81}
+H.~Terao, \emph{Generalized exponents of a free arrangement of hyperplanes and Shepherd--Todd--Brieskorn formula}, Invent. Math. \textbf{63} (1981), no.~1, 159--179, \texttt{doi:10.1007/BF01389197}.
+
+\bibitem{TT23}
+T.~N. Tran and S.~Tsujie, \emph{MAT-free graphic arrangements and a characterization of strongly chordal graphs by edge-labeling}, Algebr. Comb. \textbf{6} (2023), no.~6, 1447--1467, \texttt{doi:10.5802/alco.319}.
+
+\bibitem{Whi32}
+H.~Whitney, \emph{A logical expansion in mathematics}, Bull. Amer. Math. Soc. \textbf{38} (1932), no.~8, 572--579, \texttt{doi:10.1090/S0002-9904-1932-05460-X}.
+
+\end{thebibliography}
+
+\end{document}

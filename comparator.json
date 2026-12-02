@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Arxiv230200343.arxiv_2302_00343",
+    "Arxiv230200343.exists_mat_free_not_flag_accurate_of_card_ge_nine",
+    "Arxiv230200343.exists_essential_mat_free_not_flag_accurate_of_card_ge_nine",
+    "Arxiv230200343.exists_strongly_chordal_graphic_not_flag_accurate"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

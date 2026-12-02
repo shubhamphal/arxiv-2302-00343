@@ -1,0 +1,199 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Strongly Chordal MAT-Free Arrangement That Is Not Flag-Accurate (arXiv:2302.00343)"
+  description: >-
+    Unconditional, self-contained Lean 4 negative resolution of Problems 1.12
+    and 1.13 and disproof of Conjecture 6.20 of Paul Mucksch, Gerhard Rohrle,
+    and Tan Nhat Tran (Flag-accurate arrangements, Innovations in Incidence
+    Geometry 21 (2024), no. 1, 57-116; arXiv:2302.00343v1, February 1, 2023),
+    with companion AMS LaTeX paper in paper/arxiv_2302_00343.tex. Constructs an
+    explicit palindromic 19-vertex, 101-edge split-interval graph G_19 (a
+    10-clique together with 9 independent interval ear vertices) with an
+    explicit Farber strong elimination ordering, proves that over every field K
+    with |K| >= 9 its rank-18 graphic arrangement in K^19 (and its
+    essentialization in K^18) admits an explicit 9-block MAT-partition of block
+    sizes (18, 17, 16, 15, 14, 9, 7, 4, 1) and dual exponents
+    (1, 2, 3, 4, 5, 5, 5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9), and proves without
+    computational decision tactics that over every field K (of arbitrary
+    characteristic and cardinality) the arrangement admits no complete flag of
+    flats realizing the sorted exponent prefixes.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CO", "math.AC", "math.MG"]
+  msc2020: ["52C35", "05C75", "05C15", "13N15"]
+
+sources:
+  - title: "A Strongly Chordal MAT-Free Arrangement That Is Not Flag-Accurate"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/arxiv_2302_00343.tex"
+    relationship: "other"
+    note: "Original simultaneous negative resolution of Problems 1.12 and 1.13 and disproof of Conjecture 6.20 of Mucksch, Rohrle, and Tran (2024, arXiv:2302.00343) via the explicit palindromic 19-vertex, 101-edge strongly chordal split-interval graph G_19, its 9-block MAT-partition over every field with |K| >= 9, its essentialization in K^18, and a field-independent top-down flag obstruction from Whitney's subleading coefficient, formalized in Lean 4 with companion AMS LaTeX paper (paper/arxiv_2302_00343.tex, paper/arxiv_2302_00343.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Flag-accurate arrangements"
+    authors:
+      - "Paul Mucksch"
+      - "Gerhard Rohrle"
+      - "Tan Nhat Tran"
+    id: "https://arxiv.org/abs/2302.00343"
+    type: "paper"
+    location: "Innovations in Incidence Geometry 21 (2024), no. 1, 57-116 (doi:10.2140/iig.2024.21.57; arXiv:2302.00343v1)"
+    relationship: "background"
+    note: "Introduces flag-accurate and ind-flag-accurate hyperplane arrangements (Definitions 1.1 and 1.2), recalls MAT-partitions and dual MAT exponents (Definition 2.12 and Remark 2.13), poses Problems 1.12 and 1.13 asking whether all MAT-free arrangements are flag-accurate or ind-flag-accurate, and states Conjecture 6.20 asserting that the graphic arrangement of every strongly chordal graph is flag-accurate."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "The freeness of ideal subarrangements of Weyl arrangements"
+    authors:
+      - "Takuro Abe"
+      - "Mohamed Barakat"
+      - "Michael Cuntz"
+      - "Torsten Hoge"
+      - "Hiroaki Terao"
+    type: "paper"
+    location: "Journal of the European Mathematical Society (JEMS) 18 (2016), no. 6, 1339-1348 (doi:10.4171/JEMS/615)"
+    relationship: "background"
+    note: "Establishes the Multiple Addition Theorem (Theorem 3.1) underlying MAT-partitions and MAT-free arrangements."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Divisionally free arrangements of hyperplanes"
+    authors:
+      - "Takuro Abe"
+    type: "paper"
+    location: "Inventiones Mathematicae 204 (2016), no. 1, 317-346 (doi:10.1007/s00222-015-0615-7)"
+    relationship: "background"
+    note: "Proves Abe's division theorem (Theorem 1.1), equating flag-accuracy of a free arrangement with characteristic-polynomial prefix factorization along a complete flag of flats."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "MAT-free reflection arrangements"
+    authors:
+      - "Michael Cuntz"
+      - "Paul Mucksch"
+    type: "paper"
+    location: "Electronic Journal of Combinatorics 27 (2020), no. 1, Paper No. P1.28 (doi:10.37236/8820)"
+    relationship: "background"
+    note: "Introduces MAT-free hyperplane arrangements and MAT-partitions."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Accurate arrangements"
+    authors:
+      - "Paul Mucksch"
+      - "Gerhard Rohrle"
+    type: "paper"
+    location: "Advances in Mathematics 383 (2021), Paper No. 107702 (doi:10.1016/j.aim.2021.107702)"
+    relationship: "background"
+    note: "Introduces accurate arrangements and proves that every MAT-free arrangement is accurate (Theorem 1.2)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "MAT-free graphic arrangements and a characterization of strongly chordal graphs by edge-labeling"
+    authors:
+      - "Tan Nhat Tran"
+      - "Shuhei Tsujie"
+    type: "paper"
+    location: "Algebraic Combinatorics 6 (2023), no. 6, 1447-1467 (doi:10.5802/alco.319)"
+    relationship: "background"
+    note: "Characterizes MAT-free graphic arrangements as graphic arrangements of strongly chordal graphs."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Characterizations of strongly chordal graphs"
+    authors:
+      - "Martin Farber"
+    type: "paper"
+    location: "Discrete Mathematics 43 (1983), no. 2-3, 173-189 (doi:10.1016/0012-365X(83)90154-1)"
+    relationship: "background"
+    note: "Defines strongly chordal graphs via strong elimination orderings (Section 4, Theorem 4.1)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+environment:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  dependencies:
+    - name: "mathlib"
+      url: "https://github.com/leanprover-community/mathlib4"
+      revision: "v4.35.0-rc2"
+
+entry_points:
+  - module: "Challenge"
+    role: "statement"
+    note: "Concise, human-auditable statement module defining Flat, Arrangement, intersection, restrict, earlier, IsMATPartition, characteristic, matExponent, graphicArrangement, IsStronglyChordal, and IsFlagAccurate and stating all four exported theorems."
+  - module: "Solution"
+    role: "main-theorem"
+    note: "Entry point re-exporting Arxiv230200343 for mechanical verification against Challenge by lake comparator."
+  - module: "Arxiv230200343"
+    role: "main-theorem"
+    note: "Complete self-contained formalization (5,265 lines) over seven Mathlib imports proving exists_mat_free_not_flag_accurate_of_card_ge_nine, exists_essential_mat_free_not_flag_accurate_of_card_ge_nine, arxiv_2302_00343, and exists_strongly_chordal_graphic_not_flag_accurate without decide or native_decide."
+
+assumptions:
+  sorry_count: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing counterexample search, pure combinatorial proof construction, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Problems 1.12 and 1.13 and Conjecture 6.20 of Mucksch, Rohrle, and Tran (Innov. Incidence Geom. 21 (2024), 57-116; arXiv:2302.00343v1); formalized directly over seven Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the 19-vertex, 101-edge strongly chordal counterexample G_19 and its human-verifiable top-down flag obstruction proof, wrote Arxiv230200343.lean, and prepared paper/arxiv_2302_00343.tex."
+
+fidelity:
+  divergences: >-
+    None. IsMATPartition and matExponent match Definition 2.12 and Remark
+    2.13(ii) of Mucksch, Rohrle, and Tran (2024, arXiv:2302.00343) verbatim;
+    characteristic computes Whitney's subset expansion of the essentialized
+    restriction modulo intersection A; by Terao's factorization theorem (1981)
+    and Abe's division theorem (2016), complete-flag factorization of
+    characteristic is equivalent to algebraic flag-accuracy (Definition 1.1(v)),
+    and every flat restriction of the chordal graphic arrangement A_{G_19} is
+    inductively free over every field K (refuting Problem 1.13 as well);
+    exists_essential_mat_free_not_flag_accurate_of_card_ge_nine also gives the
+    strictly essential (intersection A = bot) rank-18 arrangement in K^18; and
+    IsStronglyChordal encodes Farber's strong elimination ordering (1983,
+    Theorem 4.1) directly, disproving Conjecture 6.20 over every field K.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all four exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent exhaustive computational check of all 101 edges, 9 MAT blocks, Farber strong elimination ordering, non-flag-accuracy, two-chain accuracy, and 9-ear irredundancy, and programmatic declaration-level alignment and citation verification against paper/arxiv_2302_00343.tex."
+
+alignment:
+  namespace: "Arxiv230200343"
+  statements:
+    - source: "Theorem 1.4 (paper/arxiv_2302_00343.tex); Problems 1.12 and 1.13 of Mucksch, Rohrle, and Tran (2024, arXiv:2302.00343)"
+      lean: "Arxiv230200343.arxiv_2302_00343"
+      module: "Arxiv230200343"
+      status: "proved"
+      note: "Disproves the universal assertion that every MAT-free hyperplane arrangement admits a monotone complete flag of flats realizing its sorted MAT exponent prefixes (instantiated over Q, and also refuting ind-flag-accuracy)."
+    - source: "Theorem 1.2 (paper/arxiv_2302_00343.tex); rank-18 MAT-free non-flag-accurate graphic arrangement in K^19"
+      lean: "Arxiv230200343.exists_mat_free_not_flag_accurate_of_card_ge_nine"
+      module: "Arxiv230200343"
+      status: "proved"
+      note: "Proves that for every field K admitting an injection Fin 9 -> K, the 101-hyperplane rank-18 graphic arrangement of G_19 in K^19 has a 9-block MAT-partition and fails flag-accuracy."
+    - source: "Theorem 1.3 (paper/arxiv_2302_00343.tex); essential rank-18 MAT-free non-flag-accurate arrangement in K^18"
+      lean: "Arxiv230200343.exists_essential_mat_free_not_flag_accurate_of_card_ge_nine"
+      module: "Arxiv230200343"
+      status: "proved"
+      note: "Proves the essentialized strengthening in K^18 with intersection A = bot for every field K admitting an injection Fin 9 -> K."
+    - source: "Theorem 1.5 (paper/arxiv_2302_00343.tex); Conjecture 6.20 of Mucksch, Rohrle, and Tran (2024, arXiv:2302.00343)"
+      lean: "Arxiv230200343.exists_strongly_chordal_graphic_not_flag_accurate"
+      module: "Arxiv230200343"
+      status: "proved"
+      note: "Proves that over every field K (of arbitrary characteristic and cardinality), G_19 is strongly chordal and its graphic arrangement in K^19 is not flag-accurate."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problems 1.12 and 1.13 and Conjecture 6.20 posed by Paul Mucksch, Gerhard Rohrle, and Tan Nhat Tran (Innov. Incidence Geom. 21 (2024), no. 1, 57-116; arXiv:2302.00343)."
